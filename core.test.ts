@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { approve, characters, createProject, interpret, parseImport, renameCharacter, saveVersion, setLine } from "./core.ts";
+import { approve, characters, createProject, interpret, renameCharacter, saveVersion, setLine } from "./core.ts";
+import { parseImport } from "./migrate.ts";
 const text = "INT. KITCHEN - DAY\n\nMaya opens a drawer.\n\nMAYA\n(quietly)\nIt's gone.\n\nTom: What is?\n\nCUT TO:\n\nEXT. YARD - NIGHT\nWind.";
 const make = () => saveVersion({ ...createProject("A"), draft: text });
 const ready = () => { const p = make(); return { ...p, breakdown: interpret(p.versions[0]) }; };
@@ -20,7 +21,7 @@ test("corrections merge names and clear approval", () => {
 test("cannot approve after the draft changes", () => assert.throws(() => approve({ ...ready(), draft: "new" })));
 test("unchanged draft adds no version", () => assert.equal(saveVersion(make()).versions.length, 1));
 test("import round-trips and rejects bad files", () => {
-  const p = ready(), q = parseImport(JSON.stringify(p));
+  const p = ready(), q = parseImport(JSON.stringify(p)).projects[0];
   assert.equal(q.draft, p.draft);
   assert.notEqual(q.id, p.id);
   assert.throws(() => parseImport("{}"));

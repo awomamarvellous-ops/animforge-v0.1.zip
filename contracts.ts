@@ -1,6 +1,6 @@
-import type { Breakdown, Version } from "./core.ts";
+import type { Breakdown, Shot, Version } from "./core.ts";
+export type { Shot };
 export interface Role<I, O> { name: string; duty: string; engine: "rules" | "model" | "unavailable"; run?: (input: I) => Promise<O> }
-export interface Shot { sceneLine: number; description: string; durationSec: number }
 export interface Asset { name: string; uri: string }
 export interface Issue { sourceLine?: number; message: string }
 /** Future animation engines implement this. None exists yet. */
