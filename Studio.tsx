@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { breakdownStatus, createProject, uid, type Project, type Status } from "./core.ts";
+import { breakdownStatus, createProject, nameKey, uid, type Project, type Status } from "./core.ts";
 import { db, inspect } from "./db.ts";
 import { makeBackup, parseImport, type LibraryEntry } from "./migrate.ts";
 import { downloadJson } from "./export.ts";
@@ -41,10 +41,10 @@ export default function Studio() {
     <header><h1>AnimForge 2D Studio</h1>{current && <button onClick={() => setId("")}>All projects</button>}</header>
     {error && <p role="alert">{error}</p>}
     {notice && <p role="status">{notice}</p>}
-    {old ? <Upgrade projects={old.projects.length} onBackup={() => backup(old.projects, old.characters)} onUpgrade={() => guard(reload)} />
+    {old ? <Upgrade projects={old.projects.length} onBackup={() => backup(old.projects, old.characters)} onUpgrade={() => guard(async () => { const n = old.projects.length; await reload(); setNotice(`Upgrade complete. Your saved data is ready (${n} ${n === 1 ? "project" : "projects"}).`); })} />
     : !ready ? <p>{error ? "Your data was not changed. Reload the page to try again." : "Loading…"}</p>
     : current ? <Workspace key={current.id} project={current} save={save} guard={guard} wpm={wpm}
-      addCharacter={n => guard(async () => { if (!cast.some(c => c.name === n)) await db.saveEntry({ id: uid(), name: n, notes: "" }); await reload(); })} /> : <>
+      addCharacter={(n, notes) => guard(async () => { setNotice(""); if (cast.some(c => nameKey(c.name) === nameKey(n))) { setNotice(`${n} is already in the library.`); return; } await db.saveEntry({ id: uid(), name: n, notes }); await reload(); setNotice(`${n} added to the library.`); })} /> : <>
       <section><h2>Projects</h2>
         <div className="row"><input aria-label="Project name" placeholder="Project name" value={name} onChange={e => setName(e.target.value)} />
           <button className="main" onClick={() => guard(() => { const p = createProject(name); save(p); setName(""); setId(p.id); })}>Create project</button></div>

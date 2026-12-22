@@ -3,10 +3,10 @@ UI (`Studio.tsx`, `Workspace.tsx`) calls domain rules (`core.ts`) and storage (`
 
 Flow: draft → saved version (never edited) → breakdown (linked to version and source lines) → user corrections → approval. Any edit or correction removes approval. Rendering must require approval.
 
-A model-based interpreter can replace `interpret()` if it returns the same `Breakdown` and copies line text from the source.
+Code: `interpret.ts` (rules), `breakdown.ts` (keeping corrections and edits), `timing.ts`, `migrate.ts` (schema 2 and imports), `db.ts` (database version 2). A model-based interpreter can replace `interpret()` if it returns the same shape and copies text from the source.
 
 ## Script format
-Headings start with INT., EXT. or SCENE. Dialogue is `NAME: words`, or an uppercase name with the words on the next line. Other lines are action.
+Headings start with INT., EXT. or SCENE plus a number. Speech is `NAME: words`, `NAME:` with the words below, or a screenplay cue in capitals. Labels such as CAMERA:, SOUND:, MUSIC: and ON-SCREEN TEXT: are not characters. A CHARACTERS list and a PRODUCTION REQUIREMENTS list are kept apart from scenes. `Duration: 0:00–0:25` sets a scene's time. Other lines are action.
 
 ## Next milestones
 1. Build and device testing, browser tests.

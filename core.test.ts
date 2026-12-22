@@ -1,22 +1,23 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { approve, characters, createProject, interpret, renameCharacter, saveVersion, setLine } from "./core.ts";
+import { approve, createProject, saveVersion } from "./core.ts";
+import { cast, reinterpret, renameCharacter, setLine } from "./breakdown.ts";
 import { parseImport } from "./migrate.ts";
 const text = "INT. KITCHEN - DAY\n\nMaya opens a drawer.\n\nMAYA\n(quietly)\nIt's gone.\n\nTom: What is?\n\nCUT TO:\n\nEXT. YARD - NIGHT\nWind.";
 const make = () => saveVersion({ ...createProject("A"), draft: text });
-const ready = () => { const p = make(); return { ...p, breakdown: interpret(p.versions[0]) }; };
+const ready = () => reinterpret(make());
 
 test("finds scenes and characters, leaving the script unchanged", () => {
   const p = ready();
-  assert.equal(p.breakdown.scenes.length, 2);
-  assert.deepEqual(characters(p.breakdown), ["MAYA", "TOM"]);
+  assert.equal(p.breakdown!.scenes.length, 2);
+  assert.deepEqual(cast(p), ["MAYA", "TOM"]);
   assert.equal(p.versions[0].text, text);
 });
 test("corrections merge names and clear approval", () => {
-  const b = renameCharacter(approve(ready()).breakdown!, "TOM", "maya");
-  assert.deepEqual(characters(b), ["MAYA"]);
-  assert.equal(b.approvedAt, undefined);
-  assert.throws(() => setLine(b, 3, "dialogue"));
+  const p = renameCharacter(approve(ready()), "TOM", "maya");
+  assert.deepEqual(cast(p), ["MAYA"]);
+  assert.equal(p.breakdown!.approvedAt, undefined);
+  assert.throws(() => setLine(p, p.breakdown!.scenes[0].lines[0].id, "dialogue"));
 });
 test("cannot approve after the draft changes", () => assert.throws(() => approve({ ...ready(), draft: "new" })));
 test("unchanged draft adds no version", () => assert.equal(saveVersion(make()).versions.length, 1));

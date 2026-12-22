@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { approve, breakdownStatus, createProject, interpret, renameCharacter, saveVersion, setLine } from "./core.ts";
+import { approve, breakdownStatus, createProject, saveVersion } from "./core.ts";
+import { reinterpret, renameCharacter, setLine } from "./breakdown.ts";
 import { interpretV1, makeBackup, migrateProject, parseImport } from "./migrate.ts";
 
 const script = "INT. HALL - DAY\r\n\r\nNote: bring a lamp.\r\nMIKE: Hello.\r\nHe sits.\r\n";
@@ -51,7 +52,7 @@ test("v0.1 export file imports with a new id", () => {
 });
 test("full backup round-trips projects, library and speed", () => {
   let p = saveVersion({ ...createProject("New"), draft: "Tom: Hi." });
-  p = approve({ ...p, breakdown: interpret(p.versions[0]) });
+  p = approve(reinterpret(p));
   const back = parseImport(JSON.stringify(makeBackup([p, v1()], [{ name: "TOM", notes: "tall" }], 120)));
   assert.equal(back.projects.length, 2);
   assert.ok(back.projects[0].breakdown!.approvedAt, "a current v2 approval survives a restore");
@@ -62,13 +63,14 @@ test("bad files and untrustworthy approvals are rejected", () => {
   const broken = v1() as any; delete broken.breakdown.scenes[0].lines[0].n;
   assert.throws(() => parseImport(JSON.stringify(broken)));
   let p = saveVersion({ ...createProject("A"), draft: "Tom: Hi." });
-  p = approve({ ...p, breakdown: interpret(p.versions[0]) });
+  p = approve(reinterpret(p));
   assert.equal(parseImport(JSON.stringify({ ...p, draft: "changed" })).projects[0].breakdown!.approvedAt, undefined);
 });
 test("undoing a correction removes its mark", () => {
-  const p = saveVersion({ ...createProject("A"), draft: "Tom: Hi." });
-  const b = renameCharacter(interpret(p.versions[0]), "TOM", "Tim");
-  assert.ok(b.scenes[0].lines[0].correctedFrom);
-  assert.equal(renameCharacter(b, "TIM", "Tom").scenes[0].lines[0].correctedFrom, undefined);
-  assert.equal(setLine(b, 1, "action").scenes[0].lines[0].correctedFrom!.speaker, "TOM");
+  const p = reinterpret(saveVersion({ ...createProject("A"), draft: "Tom: Hi." }));
+  const line = (x: typeof p) => x.breakdown!.scenes[0].lines[0];
+  const renamed = renameCharacter(p, "TOM", "Tim");
+  assert.ok(line(renamed).correctedFrom);
+  assert.equal(line(renameCharacter(renamed, "TIM", "Tom")).correctedFrom, undefined);
+  assert.equal(line(setLine(renamed, line(renamed).id, "action")).correctedFrom!.speaker, "TOM");
 });

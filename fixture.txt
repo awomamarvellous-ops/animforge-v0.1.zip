@@ -1,0 +1,186 @@
+THE LAST PIECE OF BREAD
+
+A 2D Animated Short Film
+
+Genre: Emotional Drama
+Duration: 2–3 minutes
+Language: English
+Setting: A modest Nigerian neighborhood
+Animation style: Cinematic 2D cartoon animation
+
+CHARACTERS
+
+MICHAEL: A 15-year-old slim African boy with medium-dark brown skin, short black hair, a faded blue short-sleeved shirt, brown shorts and worn black sandals. He is kind, humble and thoughtful.
+
+OLD MAN: A 68-year-old thin African man with dark brown skin, short grey hair, a grey beard, an oversized brown shirt and dark trousers. He looks tired and hungry.
+
+BAKER: A middle-aged African man wearing a simple bakery uniform.
+
+SCENE 1: THE EMPTY ROOM
+
+Duration: 0:00–0:25
+
+A small, modest Nigerian home. Rain falls outside the window. An empty plate sits on a wooden table. Michael sits quietly beside it.
+
+CAMERA: Slowly moves towards Michael, transitioning from a wide shot to a close-up.
+
+NARRATOR:
+"Michael was fifteen years old, and life had never been particularly easy for him and his mother."
+
+Michael looks at the empty plate. His stomach growls. He places a hand on his stomach and looks towards the door.
+
+MICHAEL:
+"Mom hasn't come back yet. I hope she brings something to eat."
+
+SOUND: Rain, distant thunder and soft emotional piano music.
+
+SCENE 2: THE LAST PIECE
+
+Duration: 0:25–0:52
+
+Michael walks into a small neighborhood bakery. Warm yellow light shines through the doorway. He approaches the counter.
+
+CAMERA: Follow Michael from behind, then cut to a medium shot of the bakery counter.
+
+NARRATOR:
+"With the little money his mother had left him, Michael went out to buy bread."
+
+The baker places a small loaf of bread on the counter.
+
+MICHAEL:
+"Please, how much is this bread?"
+
+BAKER:
+"That's all you can afford today, my boy."
+
+MICHAEL:
+"Okay. I'll take it."
+
+Michael counts his money, pays and takes the bread. He smiles slightly and carefully holds it against his chest.
+
+SOUND: Bakery ambience, footsteps and soft background music.
+
+SCENE 3: THE STRANGER IN THE RAIN
+
+Duration: 0:52–1:25
+
+Michael walks home along a wet neighborhood road. Rain begins falling more heavily. Under a damaged roadside shelter, an elderly man sits alone, looking weak and hungry.
+
+CAMERA: Side-tracking shot following Michael. Slowly reveal the old man beneath the shelter.
+
+NARRATOR:
+"On his way home, Michael noticed an old man sitting alone under a broken shelter. The man looked cold, tired and hungry."
+
+The old man notices Michael.
+
+OLD MAN:
+"Young man... please, do you have anything I could eat?"
+
+Michael stops and looks at his bread.
+
+MICHAEL:
+"Sir... this is the only food I have."
+
+OLD MAN:
+"I understand, my son. God bless you."
+
+Michael looks at the old man, then back at his bread. After a moment of hesitation, he decides to approach him.
+
+CAMERA: Close-up of Michael's eyes, followed by a close-up of his hands holding the bread.
+
+SCENE 4: THE CHOICE
+
+Duration: 1:25–1:55
+
+Michael stands in front of the old man. He carefully breaks the bread into two pieces and offers the larger piece to him.
+
+MICHAEL:
+"Here, sir. You can have this."
+
+The old man looks surprised.
+
+OLD MAN:
+"But what about you?"
+
+MICHAEL:
+"I'll be fine. Please eat."
+
+The old man accepts the bread with trembling hands. His eyes become watery. Michael sits beside him and eats his smaller piece.
+
+OLD MAN:
+"Thank you, my son. You have reminded me that kindness is still alive in this world."
+
+MICHAEL:
+"You're welcome, sir."
+
+CAMERA: Slow cinematic push-in on both characters.
+
+SOUND: Emotional piano and gentle strings.
+
+SCENE 5: A NEW MORNING
+
+Duration: 1:55–2:20
+
+The following morning, warm sunlight fills the neighborhood. Birds fly across the sky. Michael walks along the same road.
+
+The old man is standing beside the shelter. He notices Michael and approaches him with a smile.
+
+NARRATOR:
+"The next morning, Michael passed the same place. But something was different."
+
+OLD MAN:
+"Good morning, Michael."
+
+MICHAEL:
+"Good morning, sir!"
+
+The old man holds out a small food package.
+
+OLD MAN:
+"I wanted to thank you for yesterday. You reminded me that there are still good people in this world."
+
+Michael looks surprised and accepts the package.
+
+MICHAEL:
+"Thank you, sir!"
+
+They exchange warm smiles.
+
+SCENE 6: THE MESSAGE
+
+Duration: 2:20–2:30
+
+Michael walks happily towards the rising sun. The camera slowly pulls back, revealing the peaceful neighborhood.
+
+NARRATOR:
+"Sometimes, the smallest act of kindness can mean everything to someone else."
+
+Pause.
+
+"Never underestimate the power of sharing, even when you have very little."
+
+ON-SCREEN TEXT:
+
+BE KIND. EVEN WHEN IT IS NOT EASY.
+
+Fade to black.
+
+THE END.
+
+---
+
+PRODUCTION REQUIREMENTS
+
+- Maintain identical character designs throughout all scenes.
+- Use actual character animation, not just still images with camera movements.
+- Animate walking, sitting, standing, hand gestures and facial expressions.
+- Synchronize character mouth movements with dialogue.
+- Use expressive eyes, natural blinking and believable body language.
+- Create separate backgrounds for each location.
+- Use cinematic camera movements and appropriate scene transitions.
+- Generate narration and distinct character voices.
+- Add synchronized subtitles.
+- Include appropriate environmental sound effects and background music.
+- Maintain continuity of weather, lighting, clothing and character positions.
+- Export all scenes as one continuous MP4 video.
+- Final target: 1920 × 1080, 24 FPS, 16:9 aspect ratio.

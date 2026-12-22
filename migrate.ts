@@ -1,5 +1,5 @@
 /** Schema upgrades, backups and imports. Pure functions: no storage, no screen. */
-import { emptyProduction, uid, type Kind, type Project } from "./core.ts";
+import { emptyProduction, KINDS, uid, type Kind, type Project } from "./core.ts";
 
 export interface LibraryEntry { id: string; name: string; notes: string }
 export interface Imported { projects: Project[]; library: LibraryEntry[]; wpm?: number }
@@ -32,14 +32,13 @@ export function interpretV1(script: string): OldLine[] {
 const BAD = "That file is not an AnimForge project or backup.";
 const str = (x: unknown): x is string => typeof x === "string";
 const obj = (x: any) => !!x && typeof x === "object" && !Array.isArray(x);
-const KINDS = ["action", "dialogue", "direction", "transition"];
 
 function check(p: any): void {
   const ok = obj(p) && (p.schema === 1 || p.schema === 2) && str(p.id ?? "") && str(p.name) && str(p.draft)
     && Array.isArray(p.versions) && p.versions.every((v: any) => str(v?.id) && str(v.text) && str(v.createdAt))
     && (!p.breakdown || (str(p.breakdown.versionId) && Array.isArray(p.breakdown.scenes) && p.breakdown.scenes.every((s: any) =>
       str(s?.heading) && typeof s.n === "number" && Array.isArray(s.lines) && s.lines.every((l: any) =>
-        str(l?.text) && typeof l.n === "number" && KINDS.includes(l.kind) && (l.speaker === undefined || str(l.speaker))))))
+        str(l?.text) && typeof l.n === "number" && (KINDS as readonly string[]).includes(l.kind) && (l.speaker === undefined || str(l.speaker))))))
     && (p.schema === 1 || (obj(p.metadata) && [p.characters, p.environments, p.shots, p.notes].every(Array.isArray)));
   if (!ok) throw new Error(BAD);
 }
