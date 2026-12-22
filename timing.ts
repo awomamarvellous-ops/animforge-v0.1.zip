@@ -32,15 +32,17 @@ export function timing(p: Project, wpm: number) {
   const range = target(p.metadata.duration);
   const difference = !range ? undefined : total < range[0] ? total - range[0] : total > range[1] ? total - range[1] : 0;
   const warnings: string[] = [];
-  let previous: Scene | undefined;
+  const label = (s: Scene) => `“${s.heading}”`;
   scenes.forEach((s, i) => {
     const need = speechSeconds(s, wpm), { sec } = sceneTime(s, wpm);
-    if (need > sec + 0.5) warnings.push(`Scene ${i + 1}: speech and pauses need about ${Math.ceil(need)} s, but the scene is ${sec} s. Nothing has been cut.`);
-    if (s.start !== undefined && previous?.end !== undefined) {
-      if (s.start < previous.end) warnings.push(`Scene ${i + 1} starts at ${mmss(s.start)}, before scene ${i} ends at ${mmss(previous.end)} (overlap).`);
-      if (s.start > previous.end) warnings.push(`There is a gap of ${s.start - previous.end} s before scene ${i + 1}.`);
-    }
-    previous = s;
+    if (need > sec + 0.5) warnings.push(`Scene ${i + 1}: speech and pauses need about ${Math.ceil(need)} s, but the scene is ${sec} s. Nothing has been cut. You can set a longer scene time, or leave it.`);
+  });
+  // Overlaps and gaps are about the script’s own times, so they are compared in script order.
+  const timed = scenes.filter(s => s.start !== undefined).sort((a, b) => a.n - b.n);
+  timed.slice(1).forEach((s, i) => {
+    const previous = timed[i];
+    if (s.start! < previous.end!) warnings.push(`${label(s)} starts at ${mmss(s.start!)}, before ${label(previous)} ends at ${mmss(previous.end!)} (overlap in the script’s times).`);
+    if (s.start! > previous.end!) warnings.push(`There is a gap of ${s.start! - previous.end!} s before ${label(s)} in the script’s times.`);
   });
   return { total, range, difference, warnings };
 }

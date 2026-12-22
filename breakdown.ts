@@ -210,6 +210,17 @@ export const moveScene = (p: Project, id: string, by: -1 | 1) => change(p, b => 
   [scenes[i], scenes[j]] = [scenes[j], scenes[i]];
   return { scenes, ordered: true };
 });
+/** True when the scenes from your script are shown in a different order from the script. */
+export function outOfScriptOrder(p: Project): boolean {
+  const lines = (p.breakdown?.scenes ?? []).filter(s => s.origin !== "user").map(s => s.n);
+  return lines.some((n, i) => i > 0 && n < lines[i - 1]);
+}
+/** Puts script scenes back in script order. Scenes you added stay after the same neighbour. */
+export const restoreScriptOrder = (p: Project) => change(p, b => {
+  let at = 0;
+  const ranked = b.scenes.map((s, i) => ({ s, i, rank: (at = s.origin === "user" ? at : s.n) }));
+  return { ordered: false, scenes: ranked.sort((x, y) => x.rank - y.rank || x.i - y.i).map(x => x.s) };
+});
 export const deleteScene = (p: Project, id: string) => change(p, b => {
   const scene = b.scenes.find(s => s.id === id);
   const removed = b.removed ?? none();
@@ -266,9 +277,11 @@ export function renameCharacter(p: Project, from: string, to: string): Project {
   const merged: Profile = { ...(target ?? source ?? blankProfile(to.trim())), name: target?.name ?? to.trim(), fromScript: false };
   merged.aliases = [...new Set([...(target?.aliases ?? []), ...(source?.aliases ?? []), a])].filter(x => x !== b);
   merged.physical ||= source?.physical ?? "";
+  merged.drawing ??= source?.drawing;
   const edited = editLines(p, l => (l.speaker === a ? correct(l, l.kind, b) : l));
   const shots = source && source.id !== merged.id
-    ? edited.shots.map(x => ({ ...x, characterIds: [...new Set(x.characterIds.map(id => (id === source.id ? merged.id : id)))] })) : edited.shots;
+    ? edited.shots.map(x => ({ ...x, characterIds: [...new Set(x.characterIds.map(id => (id === source.id ? merged.id : id)))],
+      ...(x.composition ? { composition: { ...x.composition, layers: x.composition.layers.map(l => (l.ref === source.id ? { ...l, ref: merged.id } : l)) } } : {}) })) : edited.shots;
   return { ...edited, shots, characters: [...p.characters.filter(c => c !== source && c !== target), merged] };
 }
 

@@ -5,6 +5,9 @@ import { shotWarnings } from "./continuity.ts";
 import { mmss, sceneTime } from "./timing.ts";
 import { Field } from "./fields.tsx";
 import { Picture, Pictures } from "./Pictures.tsx";
+import { setupDrawings, shotPicture } from "./compose.ts";
+import { svgUrl } from "./render.ts";
+import { ShotComposer } from "./Composer.tsx";
 
 const STATUS: Record<Status, string> = { "not-started": "Not started", "in-progress": "In progress", "needs-review": "Needs review", approved: "Approved" };
 const TEXT = [["description", "Visual description"], ["actions", "Actions"], ["expressions", "Expressions"], ["gestures", "Body position and gestures"], ["sound", "Sound and music"], ["continuity", "Continuity notes"]] as const;
@@ -24,16 +27,25 @@ export default function Storyboard({ project: p, save, guard, wpm }: { project: 
     const choice = (key: "framing" | "angle" | "movement", label: string, options: readonly string[]) =>
       <label>{label}<select value={s[key]} onChange={e => edit({ [key]: e.target.value })}>{options.map(o => <option key={o}>{o}</option>)}</select></label>;
     number += 1;
+    const drawn = shotPicture(p, s);
+    const lines = (scenes.find(x => x.id === s.sceneId)?.lines ?? p.breakdown?.scenes.flatMap(x => x.lines) ?? []);
+    const of = (ids: string[], ...kinds: string[]) => lines.filter(l => ids.includes(l.id) && kinds.includes(l.kind));
+    const sections = [["Narration (voice only)", speech.filter(l => l.kind === "narration").map(l => l.text)], ["Scene sound", of(s.soundIds ?? [], "sound", "music").map(l => l.text)],
+      [s.edited?.includes("sound") || s.origin === "user" ? "My sound notes" : "Sound", s.sound ? [s.sound] : []], ["On-screen text", of(s.lineIds, "onscreen").map(l => l.text)], ["Pause", of(s.lineIds, "pause").map(l => l.text)], ["Transition", of(s.lineIds, "transition").map(l => l.text)]] as const;
     return <div className="card shot" key={s.id}>
-      <div className="frame">{s.imageIds[0] ? <Picture id={s.imageIds[0]} alt={s.title} /> : <span className="placeholder">Placeholder · no drawing yet<br />{s.framing}</span>}<span className="badge">{number}{sceneNo ? ` · ${sceneNo}.${i + 1}` : ""}</span></div>
+      <div className="frame">{s.imageIds[0] ? <Picture id={s.imageIds[0]} alt={s.title} />
+        : drawn.svg ? <img src={svgUrl(drawn.svg)} alt={`Drawing: ${s.title}`} loading="lazy" decoding="async" />
+        : <span className="placeholder">Placeholder · no drawing yet<br />{s.framing}</span>}<span className="badge">{number}{sceneNo ? ` · ${sceneNo}.${i + 1}` : ""}</span></div>
       <h4>{s.title}</h4>
       <p className="tags"><span>{s.framing}</span><span>{s.angle}</span><span>{s.movement}</span><span>{s.durationSec} s{s.timing === "user" ? " (set by me)" : " (estimated)"}</span></p>
       <small>{s.origin === "user" ? "Added by me" : `Draft made by fixed rules${s.edited?.length ? " · changed by me" : ""}`} · {STATUS[s.status]}</small>
-      {s.description && <p>{s.description}</p>}
-      {speech.map(l => <p className="speech" key={l.id}><b>{l.speaker} </b>{l.text}<small>from script{l.scriptText !== undefined || l.origin === "user" ? " (changed by me)" : ""}</small></p>)}
-      {s.sound && <p><b>Sound: </b>{s.sound}</p>}
+      {!s.imageIds[0] && !!drawn.svg && !!drawn.missing.length && <p role="alert">Picture is incomplete. Missing: {drawn.missing.join(", ")}.</p>}
+      {s.description && <p><b>Visual: </b>{s.description}</p>}
+      {speech.filter(l => l.kind === "dialogue").map(l => <p className="speech" key={l.id}><b>{l.speaker} </b>{l.text}<small>from script{l.scriptText !== undefined || l.origin === "user" ? " (changed by me)" : ""}{people.some(c => nameKey(c.name) === l.speaker) ? "" : " · speaker not in picture"}</small></p>)}
+      {sections.map(([label, texts]) => !!texts.length && <p className="track" key={label}><b>{label}: </b>{texts.join(" · ")}</p>)}
       {warnings.map(w => <p role="alert" key={w}>{w}</p>)}
       {!!people.some(c => c.imageIds.length) && <div className="refs">{people.filter(c => c.imageIds.length).map(c => <figure key={c.id}><Picture id={c.imageIds[0]} alt={c.name} /><figcaption>{c.name} reference</figcaption></figure>)}</div>}
+      <ShotComposer project={p} shot={s} save={c => edit({ composition: c })} />
       <details><summary>Edit shot</summary>
         <Field label="Title" value={s.title} onSave={title => edit({ title })} />
         {choice("framing", "Framing", sb.FRAMINGS)}{choice("angle", "Angle", sb.ANGLES)}{choice("movement", "Camera movement (plan only)", sb.MOVEMENTS)}
@@ -57,6 +69,8 @@ export default function Storyboard({ project: p, save, guard, wpm }: { project: 
   };
 
   return <section><h2>Storyboard</h2>
+    {ready && !!p.shots.length && <div className="setup"><button onClick={() => apply(() => setupDrawings(p))}>Build drawings from the script</button>
+      <small>Makes a drawing for each character and a place for each scene, by fixed rules (no AI). Check them in Characters and Places. Drawings you already have are not replaced.</small></div>}
     <p>Status: <b>{STATUS[sb.storyboardStatus(p)]}</b></p>
     {!ready && <p role="status">Approve the breakdown first. {p.shots.length ? "Your existing shots are kept below." : ""}</p>}
     <button className={p.shots.length ? "" : "main"} disabled={!ready} onClick={() => { if (!p.shots.length || confirm("Draft again? Shots you added, changed or gave a picture are kept. Other drafts are replaced.")) apply(() => sb.generateStoryboard(p, wpm)); }}>{p.shots.length ? "Draft again" : "Draft storyboard"}</button>

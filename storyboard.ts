@@ -55,65 +55,101 @@ const half = (n: number) => Math.max(0.5, Math.round(n * 2) / 2);
 const list = (names: string[]) => (names.length > 2 ? "group" : names.join(" and "));
 const speaks = (l: Line) => l.kind === "dialogue" || l.kind === "narration";
 
-interface Draft { framing: string; movement: string; angle: string; lines: Line[]; keys: string[]; description: string; extra: number; speech: number; continuity: string[]; expressions: string[] }
+interface Draft { type: NonNullable<Shot["shotType"]>; actions: string; framing: string; movement: string; angle: string; lines: Line[]; keys: string[]; description: string; extra: number; speech: number; continuity: string[]; expressions: string[] }
+
+/** Is this character named here? "Elderly" also means a character called "old …". */
+export function mentions(text: string, key: string): boolean {
+  const pattern = key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/^OLD /, "(?:OLD|ELDERLY) ");
+  return new RegExp(`(^|[^\\p{L}])${pattern}($|[^\\p{L}])`, "iu").test(text);
+}
+/** Who a sentence is about: its opening words, or "he/she" carrying on. */
+function subjectOf(sentence: string, present: string[], previous: string): string {
+  if (/^(?:(?:then|finally|after[^,]{0,40}),?\s+)?(he|she|his|her)\b/i.test(sentence)) return previous;
+  if (/^they\b/i.test(sentence)) return "they";
+  const opening = sentence.split(/\s+/).slice(0, 6).join(" ");
+  return present.find(k => mentions(opening, k)) ?? "scene";
+}
 
 function draftScene(p: Project, scene: Scene, wpm: number): Draft[] {
   const present = sceneCharacters(p, scene);
-  const namedIn = (text: string) => present.filter(k => new RegExp(`(^|[^\\p{L}])${k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^\\p{L}])`, "iu").test(text));
+  const namedIn = (text: string) => present.filter(k => mentions(text, k));
   const drafts: Draft[] = [];
-  let voice: Line[] = [], acting: string[] = [], action: Draft | undefined;
+  let voice: Line[] = [], acting: string[] = [], action: Draft | undefined, subject = "scene", recent: string[] = [];
   const make = (d: Partial<Draft>): Draft => {
-    const made: Draft = { framing: "wide", movement: "static", angle: "eye-level", lines: [], keys: [], description: "", extra: 2, speech: 0, continuity: [], expressions: [], ...d };
+    const made: Draft = { type: "action", actions: "", framing: "wide", movement: "static", angle: "eye-level", lines: [], keys: [], description: "", extra: 2, speech: 0, continuity: [], expressions: [], ...d };
     drafts.push(made);
     return made;
   };
   const say = (d: Draft, lines: Line[]) => { d.lines.push(...lines); d.speech += lines.reduce((t, l) => t + words(l.text) * 60 / wpm, 0); };
   /** Narration is a voice over the next picture. */
   const voiceOver = (d: Draft) => { if (voice.length) { say(d, voice); voice = []; } };
+  const frame = (d: Draft) => {
+    d.framing = !drafts.indexOf(d) ? "establishing" : /\b(eyes|tears|watery)\b/i.test(d.actions) && d.keys.length < 2 ? "close-up" : d.keys.length > 1 ? "two-shot" : d.keys.length ? "medium" : "wide";
+    if (!drafts.indexOf(d)) d.type = "establishing";
+  };
 
   for (const l of scene.lines) {
     if (l.kind === "action") {
-      if (action) { action.lines.push(l); action.description += " " + l.text; action.extra += 2; }
-      else action = make({ lines: [l], description: l.text });
-      const keys = namedIn(action.description);
-      action.keys = keys;
-      action.framing = !drafts.indexOf(action) ? "establishing" : /\b(eyes|tears|watery)\b/i.test(action.description) && keys.length < 2 ? "close-up" : keys.length > 1 ? "two-shot" : keys.length ? "medium" : "wide";
-      if (/camera/i.test(l.text)) action.movement = movementIn(l.text);
-      voiceOver(action);
+      // A new shot starts when the sentence moves to someone or something else.
+      for (const sentence of (l.text.match(/[^.!?]+[.!?]*["”]?/g) ?? [l.text]).map(x => x.trim()).filter(Boolean)) {
+        const about = subjectOf(sentence, present, subject);
+        const named = about === "they" ? [...new Set([...recent, ...namedIn(sentence)])] : namedIn(sentence);
+        if (action && about === subject) {
+          if (!action.lines.includes(l)) { action.lines.push(l); action.extra += 1; }
+          action.description += " " + sentence;
+        } else action = make({ lines: [l], description: sentence, extra: 2 });
+        subject = about;
+        action.actions = action.description;
+        const carried = about !== "scene" && about !== "they" && present.includes(about) ? [about] : [];
+        action.keys = [...new Set([...action.keys, ...carried, ...named])];
+        if (action.keys.length) recent = action.keys.slice(-2);
+        frame(action);
+        if (/camera/i.test(sentence)) action.movement = movementIn(sentence);
+        voiceOver(action);
+      }
       continue;
     }
     if (l.kind === "direction") { acting.push(l.text); continue; }
     if (l.kind === "narration") { voice.push(l); continue; }
     if (l.kind === "camera") {
-      action = undefined;
-      for (const c of readCamera(l.text)) {
-        const named = namedIn(c.part), keys = named.length ? named : /both/i.test(c.part) ? present : namedIn(l.text);
-        const d = make({ framing: c.framing, movement: c.movement, angle: c.angle, lines: [l], keys, description: c.part });
+      action = undefined; subject = "scene";
+      const plan = readCamera(l.text);
+      const made = plan.map(c => {
+        const named = namedIn(c.part);
+        const keys = named.length ? named : /both (characters|of them)/i.test(c.part) ? present.slice(0, 2) : /\bof (the|a|an)\b/i.test(c.part) ? [] : namedIn(l.text);
+        const d = make({ type: "camera", framing: c.framing, movement: c.movement, angle: c.angle, lines: [l], keys, description: c.part });
         voiceOver(d);
-      }
-      const made = drafts.slice(-readCamera(l.text).length);
+        return d;
+      });
       if (made.length > 1) made.forEach((d, i) => d.continuity.push(`Camera instruction, part ${i + 1} of ${made.length}: ${made.map(x => x.framing).join(" → ")}.`));
       continue;
     }
     if (l.kind === "dialogue") {
-      action = undefined;
-      voiceOver(drafts.at(-1) ?? make({ keys: present }));
-      say(make({ framing: "medium close-up", keys: [l.speaker!], extra: 0, expressions: acting }), [l]);
+      action = undefined; subject = "scene";
+      voiceOver(drafts.at(-1) ?? make({}));
+      say(make({ type: "dialogue", framing: "medium close-up", keys: [l.speaker!], extra: 0, expressions: acting }), [l]);
+      recent = [...new Set([...recent, l.speaker!])].slice(-2);
       acting = [];
       continue;
     }
-    if (l.kind === "onscreen") { action = undefined; voiceOver(make({ lines: [l], description: `On-screen text: ${l.text}` })); continue; }
+    if (l.kind === "onscreen") { action = undefined; const d = make({ type: "title", lines: [l] }); voiceOver(d); continue; }
     if (l.kind === "pause") {
-      const d = drafts.at(-1);
       // A pause ends the narrator's sentence, so it stays with the picture already on screen if that one is silent.
-      const quiet = voice.length ? (d && !d.speech ? d : make({ keys: present })) : d;
+      const last = drafts.at(-1);
+      const quiet = voice.length ? (last && !last.speech ? last : make({})) : last;
       if (quiet) { voiceOver(quiet); quiet.extra += 1; quiet.lines.push(l); }
+      action = undefined;
       continue;
     }
-    if (l.kind === "transition") drafts.at(-1)?.continuity.push(l.text);
+    if (l.kind === "transition") {
+      action = undefined;
+      if (/^the end\b/i.test(l.text)) make({ type: "title", lines: [l], extra: 1 });
+      else drafts.at(-1)?.lines.push(l);
+      continue;
+    }
     if (l.kind === "note") drafts.at(-1)?.continuity.push(l.text);
   }
-  if (voice.length) { const d = drafts.at(-1) ?? make({ keys: present }); voiceOver(d); }
+  if (voice.length) voiceOver(drafts.at(-1) ?? make({}));
   return drafts;
 }
 
@@ -132,8 +168,6 @@ function durations(drafts: Draft[], scene: Scene, wpm: number): number[] {
   return out;
 }
 
-const soundOf = (s: Scene) => s.lines.filter(l => l.kind === "sound" || l.kind === "music").map(l => l.text).join(" ");
-
 /** Drafts shots from the approved breakdown. Shots you added, changed or gave a picture are kept. */
 export function generateStoryboard(p: Project, wpm: number): Project {
   const b = p.breakdown;
@@ -145,23 +179,29 @@ export function generateStoryboard(p: Project, wpm: number): Project {
     return c.id;
   };
   const kept = p.shots.filter(s => s.origin === "user" || s.edited?.length || s.imageIds.length);
-  const covered = new Set(kept.filter(s => s.origin === "rules").flatMap(s => s.lineIds));
+  const mineRules = kept.filter(s => s.origin === "rules");
+  const covered = new Set(mineRules.flatMap(s => (s.key ? [s.key] : s.lineIds)));
   const shots = b.scenes.flatMap(scene => {
     const drafts = draftScene(p, scene, wpm), seconds = durations(drafts, scene, wpm);
     const order = (s: Shot) => { const i = scene.lines.findIndex(l => s.lineIds.includes(l.id)); return i < 0 ? Infinity : i; };
+    const seen = new Map<string, number>();
+    const soundIds = scene.lines.filter(l => l.kind === "sound" || l.kind === "music").map(l => l.id);
     const fresh = drafts.flatMap((d, i): Shot[] => {
-      if (d.lines.length && d.lines.every(l => covered.has(l.id))) return [];
+      const lineIds = d.lines.map(l => l.id), base = lineIds.join("+") || scene.id;
+      const part = seen.get(base) ?? 0;
+      seen.set(base, part + 1);
+      const key = `${base}#${part}`;
+      if (covered.has(key) || (lineIds.length && lineIds.every(id => covered.has(id)))) return [];
       const characterIds = d.keys.filter(k => k !== "NARRATOR").map(profileId);
       const names = characterIds.map(id => characters.find(c => c.id === id)!.name);
+      const label = d.lines.some(l => l.kind === "onscreen") ? "On-screen text" : /^the end/i.test(d.lines[0]?.text ?? "") ? "End card" : `${d.framing[0].toUpperCase()}${d.framing.slice(1)}${names.length ? `: ${list(names)}` : ""}`;
       return [{
-        id: uid(), sceneId: scene.id, origin: "rules", status: "needs-review",
-        title: `${d.framing[0].toUpperCase()}${d.framing.slice(1)}${names.length ? `: ${list(names)}` : ""}`,
-        description: d.description, characterIds, environmentId: scene.environmentId,
-        actions: d.lines.filter(l => l.kind === "action").map(l => l.text).join(" "),
-        expressions: [...d.expressions, sentences(d.lines.filter(l => l.kind === "action").map(l => l.text).join(" "), EXPRESSION)].filter(Boolean).join(" "),
-        gestures: sentences(d.lines.filter(l => l.kind === "action").map(l => l.text).join(" "), GESTURE),
+        id: uid(), sceneId: scene.id, origin: "rules", status: "needs-review", key, shotType: d.type,
+        title: label, description: d.description, characterIds, environmentId: scene.environmentId, actions: d.actions,
+        expressions: [...d.expressions, sentences(d.actions, EXPRESSION)].filter(Boolean).join(" "),
+        gestures: sentences(d.actions, GESTURE),
         framing: d.framing, angle: d.angle, movement: d.movement, durationSec: seconds[i], timing: "estimated",
-        lineIds: d.lines.map(l => l.id), sound: soundOf(scene), continuity: d.continuity.join(" "), imageIds: [],
+        lineIds, soundIds, sound: "", continuity: d.continuity.join(" "), imageIds: [],
       }];
     });
     const mine = kept.filter(s => s.sceneId === scene.id);
@@ -197,6 +237,7 @@ export function duplicateShot(p: Project, id: string): Project {
   const i = p.shots.findIndex(s => s.id === id);
   if (i < 0) return p;
   const copy: Shot = { ...p.shots[i], id: uid(), origin: "user", title: `${p.shots[i].title} (copy)` };
+  delete copy.key;
   return withShots(p, [...p.shots.slice(0, i + 1), copy, ...p.shots.slice(i + 1)]);
 }
 export function moveShot(p: Project, id: string, by: -1 | 1): Project {

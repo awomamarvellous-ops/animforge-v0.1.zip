@@ -12,13 +12,13 @@ export interface Breakdown { versionId: string; scenes: Scene[]; approvedAt?: st
 export interface Version { id: string; createdAt: string; text: string }
 
 /* The types below are stored now and get screens in later stages. */
-export interface Profile { id: string; name: string; aliases: string[]; physical: string; clothing: string; hair: string; colours: string; distinguishing: string; performance: string; imageIds: string[]; fromScript?: boolean }
-export interface Environment { id: string; name: string; description: string; setting?: "interior" | "exterior"; timeOfDay: string; weather: string; lighting: string; elements: string; imageIds: string[] }
+export interface Profile { id: string; name: string; aliases: string[]; physical: string; clothing: string; hair: string; colours: string; distinguishing: string; performance: string; imageIds: string[]; fromScript?: boolean; drawing?: CharacterDrawing }
+export interface Environment { id: string; name: string; description: string; setting?: "interior" | "exterior"; timeOfDay: string; weather: string; lighting: string; elements: string; imageIds: string[]; drawing?: EnvironmentDrawing }
 export interface Shot {
   id: string; sceneId: string; origin: "rules" | "user"; status: Status; title: string; description: string;
   characterIds: string[]; environmentId?: string; actions: string; expressions: string; gestures: string;
   framing: string; angle: string; movement: string; durationSec: number; timing: TimingSource;
-  lineIds: string[]; sound: string; continuity: string; imageIds: string[]; edited?: string[];
+  lineIds: string[]; sound: string; continuity: string; imageIds: string[]; edited?: string[]; composition?: Composition; soundIds?: string[]; shotType?: "establishing" | "action" | "camera" | "dialogue" | "title"; key?: string;
 }
 export interface Note { id: string; text: string; origin: Origin; n?: number; versionId?: string }
 
@@ -27,6 +27,8 @@ export interface Project {
   metadata: Record<string, string>; characters: Profile[]; environments: Environment[]; shots: Shot[];
   notes: Note[]; storyboardApprovedAt?: string; previousStoryboardApprovalAt?: string;
 }
+
+import type { CharacterDrawing, Composition, EnvironmentDrawing } from "./drawing.ts";
 
 const now = () => new Date().toISOString();
 export const uid = () => crypto.randomUUID();

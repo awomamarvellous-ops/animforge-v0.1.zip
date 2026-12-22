@@ -1,7 +1,8 @@
 /** Schema upgrades, backups and imports. Pure functions: no storage, no screen. */
 import { emptyProduction, KINDS, uid, type Kind, type Project } from "./core.ts";
+import type { CharacterDrawing } from "./drawing.ts";
 
-export interface LibraryEntry { id: string; name: string; notes: string; clothing?: string; hair?: string; colours?: string; distinguishing?: string; performance?: string; imageIds?: string[] }
+export interface LibraryEntry { id: string; name: string; notes: string; clothing?: string; hair?: string; colours?: string; distinguishing?: string; performance?: string; imageIds?: string[]; drawing?: CharacterDrawing }
 export interface BackupImage { id: string; data: string }
 export interface Imported { projects: Project[]; library: LibraryEntry[]; images: BackupImage[]; wpm?: number }
 
@@ -88,7 +89,8 @@ export function parseImport(json: string): Imported {
     if (!str(c?.name) || !str(c.notes)) throw new Error(BAD);
     const extra = Object.fromEntries(["clothing", "hair", "colours", "distinguishing", "performance"].filter(k => str(c[k])).map(k => [k, c[k]]));
     const imageIds = Array.isArray(c.imageIds) && c.imageIds.every(str) ? { imageIds: c.imageIds as string[] } : {};
-    return { ...extra, ...imageIds, id: uid(), name: c.name, notes: c.notes };
+    const drawing = c.drawing?.version === 1 ? { drawing: c.drawing as CharacterDrawing } : {};
+    return { ...extra, ...drawing, ...imageIds, id: uid(), name: c.name, notes: c.notes };
   });
   const images: BackupImage[] = (backup && data.images) || [];
   if (!Array.isArray(images) || !images.every(i => str(i?.id) && str(i.data) && /^data:image\/(png|jpeg|webp|gif);base64,/.test(i.data))) throw new Error(BAD);

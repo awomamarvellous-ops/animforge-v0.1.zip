@@ -14,3 +14,9 @@ Headings start with INT., EXT. or SCENE plus a number. Speech is `NAME: words`, 
 3. Voice recording upload and subtitle timing.
 4. First 2D engine (cut-out characters on canvas), short scenes.
 5. Long-form rendering, likely outside the browser.
+
+## Stage 4 correction: vector drawings and composition
+- `drawing.ts` data (versioned characters, places, props, layers); `render.ts` turns data into SVG using only known shapes, numbers and colours; `compose.ts` builds a shot picture by fixed rules until you change it.
+- Data: `Profile.drawing`, `Environment.drawing`, `Shot.composition`. Shots reference drawings by id; no artwork is copied. All optional, so older data opens unchanged (schema 2, database version 2).
+- Body parts are separate groups with pivot points so rigging can be added later. There is no rigging or animation.
+- Scene order is `Scene.n` (script position). Timeline checks use it, not screen position.

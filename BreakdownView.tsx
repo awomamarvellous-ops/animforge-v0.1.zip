@@ -35,8 +35,8 @@ export default function BreakdownView({ project: p, save, guard, wpm, stale }: P
   const scene = (s: Scene, i: number) => { const time = sceneTime(s, wpm), inScene = edit.sceneCharacters(p, s); return <article key={s.id}>
     <h3>{i + 1}. {s.heading}<small>{time.sec} s ({SOURCE_LABEL[time.source]}){s.start !== undefined && ` · script times ${mmss(s.start)} to ${mmss(s.end!)}`}{s.origin === "user" && " · added by me"}</small></h3>
     <div className="row">
-      <button aria-label={`Move scene ${i + 1} up`} disabled={i === 0} onClick={() => save(edit.moveScene(p, s.id, -1))}>↑ Up</button>
-      <button aria-label={`Move scene ${i + 1} down`} disabled={i === b.scenes.length - 1} onClick={() => save(edit.moveScene(p, s.id, 1))}>↓ Down</button>
+      <button aria-label={`Move scene ${i + 1} up`} disabled={i === 0} onClick={() => { if (confirm(`Move scene ${i + 1} up? This changes the order in your storyboard.`)) save(edit.moveScene(p, s.id, -1)); }}>↑ Up</button>
+      <button aria-label={`Move scene ${i + 1} down`} disabled={i === b.scenes.length - 1} onClick={() => { if (confirm(`Move scene ${i + 1} down? This changes the order in your storyboard.`)) save(edit.moveScene(p, s.id, 1)); }}>↓ Down</button>
       <button onClick={() => { const n = prompt("Scene name", s.heading); if (n) apply(() => edit.renameScene(p, s.id, n)); }}>Rename scene</button>
       <button onClick={() => { const n = prompt("Scene length in seconds", String(time.sec)); if (n) apply(() => edit.setSceneTime(p, s.id, Number(n))); }}>Set scene time</button>
       {s.userSec !== undefined && <button onClick={() => apply(() => edit.setSceneTime(p, s.id))}>Remove my time</button>}
@@ -58,6 +58,8 @@ export default function BreakdownView({ project: p, save, guard, wpm, stale }: P
     {!b.rules && <p role="status">This breakdown was made by the earlier rules. Interpret the script again to use the new ones.</p>}
     {!b.approvedAt && b.previousApprovalAt && <p role="status">Needs review: this changed after it was approved. Check it and approve again.</p>}
     {!!Object.keys(p.metadata).length && <details><summary>Script details</summary>{Object.entries(p.metadata).map(([k, v]) => <p key={k}><b>{k}: </b>{v}</p>)}</details>}
+    {edit.outOfScriptOrder(p) && <div role="alert"><p>Your scenes are not in the script’s order. This happens when a scene is moved with ↑ or ↓. Script times are unchanged.</p>
+      <button className="main" onClick={() => apply(() => edit.restoreScriptOrder(p))}>Put scenes back in script order</button></div>}
     <h3>Time</h3>
     <p>Total {mmss(t.total)}{t.range && <> · Target {t.range[0] === t.range[1] ? mmss(t.range[0]) : `${mmss(t.range[0])} to ${mmss(t.range[1])}`} · {t.difference === 0 ? "within target" : `${mmss(Math.abs(t.difference!))} ${t.difference! > 0 ? "over" : "under"}`}</>}</p>
     {t.warnings.map(w => <p role="alert" key={w}>{w}</p>)}

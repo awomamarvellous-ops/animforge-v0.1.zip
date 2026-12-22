@@ -16,7 +16,7 @@ type Found = Extract<Awaited<ReturnType<typeof inspect>>, { needsUpgrade: true }
 export default function Studio() {
   const [list, setList] = useState<Project[]>([]), [cast, setCast] = useState<LibraryEntry[]>([]);
   const [old, setOld] = useState<Found>(), [ready, setReady] = useState(false), [unread, setUnread] = useState<unknown[]>([]), [notice, setNotice] = useState("");
-  const [id, setId] = useState(""), [name, setName] = useState(""), [error, setError] = useState(""), [wpm, setWpm] = useState(150);
+  const [id, setId] = useState(""), [name, setName] = useState(""), [error, setError] = useState(""), [saving, setSaving] = useState<"" | "Saving…" | "Saved on this device" | "NOT saved">(""), [wpm, setWpm] = useState(150);
   const guard = async (f: () => unknown) => { try { setError(""); await f(); } catch (e) { setError(e instanceof Error ? e.message : "Something went wrong."); } };
   const reload = async () => {
     const all = await db.projects();
@@ -38,10 +38,10 @@ export default function Studio() {
     await reload();
     setNotice(`Imported ${data.projects.length} ${data.projects.length === 1 ? "project" : "projects"}. Existing projects were not replaced.`);
   };
-  const save = (p: Project) => { const next = { ...p, updatedAt: new Date().toISOString() }; setList(l => [next, ...l.filter(x => x.id !== p.id)]); guard(() => db.save(next)); };
+  const save = (p: Project) => { const next = { ...p, updatedAt: new Date().toISOString() }; setList(l => [next, ...l.filter(x => x.id !== p.id)]); setSaving("Saving…"); guard(async () => { try { await db.save(next); setSaving("Saved on this device"); } catch (e) { setSaving("NOT saved"); throw e; } }); };
   const current = list.find(p => p.id === id);
   return <main>
-    <header><span className="logo" aria-hidden="true" /><h1>AnimForge 2D Studio</h1>{current && <button onClick={() => setId("")}>All projects</button>}</header>
+    <header><span className="logo" aria-hidden="true" /><h1>AnimForge 2D Studio</h1>{current && saving && <small className="savestate" role="status">{saving}</small>}{current && <button onClick={() => setId("")}>All projects</button>}</header>
     {error && <p role="alert">{error}</p>}
     {notice && <p role="status">{notice}</p>}
     {old ? <Upgrade projects={old.projects.length} onBackup={() => backup(old.projects, old.characters)} onUpgrade={() => guard(async () => { const n = old.projects.length; await reload(); setNotice(`Upgrade complete. Your saved data is ready (${n} ${n === 1 ? "project" : "projects"}).`); })} />
