@@ -6,6 +6,7 @@ import { mmss, sceneTime } from "./timing.ts";
 import { Field } from "./fields.tsx";
 import { Picture, Pictures } from "./Pictures.tsx";
 import { setupDrawings, shotPicture } from "./compose.ts";
+import VideoMaker from "./VideoMaker.tsx";
 import { svgUrl } from "./render.ts";
 import { ShotComposer } from "./Composer.tsx";
 
@@ -74,7 +75,8 @@ export default function Storyboard({ project: p, save, guard, wpm }: { project: 
     <p>Status: <b>{STATUS[sb.storyboardStatus(p)]}</b></p>
     {!ready && <p role="status">Approve the breakdown first. {p.shots.length ? "Your existing shots are kept below." : ""}</p>}
     <button className={p.shots.length ? "" : "main"} disabled={!ready} onClick={() => { if (!p.shots.length || confirm("Draft again? Shots you added, changed or gave a picture are kept. Other drafts are replaced.")) apply(() => sb.generateStoryboard(p, wpm)); }}>{p.shots.length ? "Draft again" : "Draft storyboard"}</button>
-    <p><small>Drafts come from fixed rules, not AI. Check every shot. Nothing is rendered.</small></p>
+    <p><small>Drafts come from fixed rules, not AI. Check every shot.</small></p>
+    <VideoMaker project={p} />
     {!!p.shots.length && scenes.map((scene, n) => {
       const shots = p.shots.filter(s => s.sceneId === scene.id), total = shots.reduce((t, s) => t + s.durationSec, 0), time = sceneTime(scene, wpm).sec;
       return <article key={scene.id}><h3>{n + 1}. {scene.heading}<small>{shots.length} {shots.length === 1 ? "shot" : "shots"} · {mmss(total)} of {mmss(time)}</small></h3>
