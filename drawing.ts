@@ -26,12 +26,12 @@ export interface CharacterDrawing {
   assumed: string[];
 }
 
-export const PROPS = ["bread", "bread piece", "food package", "plate", "cup", "pot", "lamp", "coins", "table", "chair", "stool", "bed", "shelf", "window", "door", "counter", "bread basket", "oven", "shop sign", "broken shelter", "bench", "tree", "house", "street lamp", "puddle", "cloud", "sun", "bird"] as const;
+export const PROPS = ["bread", "bread piece", "food package", "plate", "cup", "pot", "lamp", "coins", "table", "chair", "stool", "bed", "shelf", "window", "door", "counter", "bread basket", "oven", "shop sign", "broken shelter", "bench", "tree", "house", "street lamp", "puddle", "cloud", "sun", "bird", "blackboard", "market stall", "river"] as const;
 export type PropName = (typeof PROPS)[number];
 /** One placed element. x and y are where its bottom centre sits on a 1600 × 900 stage. */
 export interface Item { id: string; prop: PropName; x: number; y: number; scale: number; rotate: number; hidden?: boolean; colour?: string; front?: boolean }
 
-export const TEMPLATES = ["room", "street", "bakery inside", "bakery outside", "empty"] as const;
+export const TEMPLATES = ["room", "street", "bakery inside", "bakery outside", "classroom", "market", "riverside", "field", "empty"] as const;
 export const TIMES = ["day", "morning", "evening", "night"] as const;
 export interface EnvironmentDrawing { version: 1; template: (typeof TEMPLATES)[number]; time: (typeof TIMES)[number]; rain: boolean; back: string; ground: string; items: Item[] }
 
@@ -49,6 +49,10 @@ export function environmentFrom(template: EnvironmentDrawing["template"], time: 
   if (template === "street") return make("#8fc7ee", "#b98a5e", [item("cloud", 300, 190), item("cloud", 1180, 140, .8), item("house", 250, 650), item("house", 660, 640, .8), item("tree", 1010, 660), item("broken shelter", 1330, 720), item("puddle", 520, 830)]);
   if (template === "bakery inside") return make("#f0c98a", "#9c6b45", [item("shelf", 340, 330, 1.3), item("shelf", 340, 470, 1.3), item("bread basket", 340, 320), item("oven", 1340, 700), item("shop sign", 830, 210), item("counter", 930, 820), item("bread basket", 1090, 610, .8)]);
   if (template === "bakery outside") return make("#8fc7ee", "#b98a5e", [item("house", 800, 700, 1.6), item("shop sign", 800, 300), item("door", 800, 700, .85), item("window", 560, 590), item("window", 1040, 590), item("tree", 1400, 690), item("street lamp", 190, 720)]);
+  if (template === "classroom") return make("#d8d2b8", "#8a6a4a", [item("blackboard", 800, 470), item("window", 190, 450), item("door", 1430, 690), item("table", 380, 800, .8), item("chair", 560, 800, .8), item("table", 1150, 800, .8), item("chair", 1330, 800, .8)]);
+  if (template === "market") return make("#8fc7ee", "#b98a5e", [item("cloud", 260, 180), item("house", 800, 650, .8), item("market stall", 300, 760), item("market stall", 1300, 760), item("tree", 1530, 670)]);
+  if (template === "riverside") return make("#8fc7ee", "#7f8f5a", [item("cloud", 1200, 170), item("tree", 180, 660), item("river", 800, 790), item("tree", 1450, 650, .9)]);
+  if (template === "field") return make("#8fc7ee", "#8a9a55", [item("cloud", 320, 180), item("tree", 220, 660), item("tree", 620, 640, .7), item("tree", 1380, 670)]);
   return make("#8fa3c0", "#6d5a4a", []);
 }
 
@@ -69,8 +73,10 @@ export function characterFrom(description: string): CharacterDrawing {
   const t = description.toLowerCase(), assumed: string[] = [];
   const or = (value: string | undefined, fallback: string, what: string) => value ?? (assumed.push(what), fallback);
   const age = Number(t.match(/(\d{1,3})[- ]year/)?.[1] ?? NaN);
-  const body = age < 18 || /\b(boy|girl|child)\b/.test(t) ? "child" : age >= 60 || /\b(old|elderly)\b/.test(t) ? "elder" : "adult";
-  const female = /\b(girl|woman|female|mother|she|her)\b/.test(t);
+  const young = age < 18 || /\b(boy|girl|child)\b/.test(t), old = age >= 60 || /\b(old|elderly|grandfather|grandpa|grandmother|grandma|granny)\b/.test(t);
+  const body = young ? "child" : old ? "elder" : "adult";
+  if (!young && !old && Number.isNaN(age)) assumed.push("age group");
+  const female = /\b(girl|woman|female|mother|mum|mama|mrs|miss|madam|lady|aunt|sister|daughter|grandmother|grandma|granny|she|her)\b/.test(t);
   const skin = t.match(/(medium[- ])?(dark|light)?[- ]?(brown|tan|fair|pale|olive)[- ]skin/)?.[0];
   const skinColour = !skin ? undefined : /medium[- ]dark/.test(skin) ? "#8a5232" : /dark/.test(skin) ? "#6e4029" : /light/.test(skin) ? "#b98058" : /fair|pale/.test(skin) ? "#f0c7a8" : /olive|tan/.test(skin) ? "#c08f62" : "#9a5f3c";
   const top = /oversized/.test(t) ? "oversized shirt" : /short[- ]sleeve/.test(t) ? "short sleeves" : /dress/.test(t) ? "dress" : /long[- ]sleeve|jacket|coat|uniform/.test(t) ? "long sleeves" : "short sleeves";
@@ -80,7 +86,7 @@ export function characterFrom(description: string): CharacterDrawing {
   const hairColour = /gr[ae]y[^.,]{0,12}hair|hair[^.,]{0,12}gr[ae]y/.test(t) ? "#b9bac0" : /white hair/.test(t) ? "#eeeeee" : /black[^.,]{0,12}hair/.test(t) ? "#1d1718" : /brown hair/.test(t) ? "#4a2e1f" : undefined;
   return {
     version: 1, body,
-    hairStyle: /\bbald/.test(t) ? "bald" : /braid/.test(t) ? "braids" : /curl/.test(t) ? "curly" : /long[^.,]{0,10}hair/.test(t) ? "long" : /\bbun\b/.test(t) ? "bun" : "short",
+    hairStyle: /\bbald/.test(t) ? "bald" : /braid/.test(t) ? "braids" : /curl/.test(t) ? "curly" : /long[^.,]{0,10}hair/.test(t) ? "long" : /\bbun\b/.test(t) || (female && body !== "child" && !/short[^.,]{0,10}hair/.test(t)) ? "bun" : "short",
     beard: /beard/.test(t) ? "beard" : /moustache|mustache/.test(t) ? "moustache" : "none",
     top, bottom, footwear,
     accessory: baker ? "apron and baker’s hat" : /apron/.test(t) ? "apron" : /glasses/.test(t) ? "glasses" : /\bcap\b/.test(t) ? "cap" : "none",

@@ -147,6 +147,9 @@ const PROP: Record<PropName, (c: string | undefined) => string> = {
   puddle: c => `<ellipse cx="0" cy="-10" rx="130" ry="20" fill="${c ?? "#7fa9c9"}" opacity=".75"/>` + line("M-60 -12 h52 M20 -6 h40", "#d9ecf8", 4),
   cloud: c => path("M-130 0 Q-168 -52 -92 -58 Q-84 -118 -14 -96 Q34 -142 78 -82 Q150 -90 132 -28 Q150 4 100 0 Z", c ?? "#ffffff", 3),
   sun: c => `<circle cx="0" cy="-70" r="105" fill="#ffe08a" opacity=".45"/>` + oval(0, -70, 66, 66, c ?? "#ffd24a", 3),
+  blackboard: c => rect(-270, -260, 540, 260, "#8a5a3b", 8) + rect(-250, -240, 500, 220, c ?? "#2f5a48") + line("M-200 -180 h150 M-200 -130 h250 M80 -180 h90", "#e8efe6", 6),
+  "market stall": c => line("M-170 0 V-300 M170 0 V-300", "#6b4a30", 14) + path("M-210 -290 L-170 -370 H170 L210 -290 Z", c ?? "#b8433a") + rect(-190, -120, 380, 30, "#a86b3f", 6) + rect(-170, -90, 340, 90, "#8f5a35") + [-130, -80, -30, 40, 90, 140].map(x => oval(x, -138, 26, 22, "#d9533b", 3)).join(""),
+  river: c => path("M-830 -90 Q-400 -130 0 -90 Q420 -50 830 -100 V60 Q400 100 0 62 Q-420 30 -830 70 Z", c ?? "#4f8fc0") + line("M-520 -30 h90 M-80 -5 h120 M360 -35 h80", "#cfe8fa", 6),
   bird: c => line("M-42 -16 Q-20 -40 0 -14 Q20 -40 42 -16", c ?? INK, 8),
 };
 export const prop = (name: PropName, colour?: string) => (PROPS.includes(name) ? PROP[name](colour ? col(colour) : undefined) : "");
@@ -159,7 +162,7 @@ const placed = (i: { x: number; y: number; scale: number; rotate: number; flip?:
 /* ---------- places ---------- */
 const SKY = { day: ["#6db3e8", "#d5efff"], morning: ["#f7b267", "#ffe9bd"], evening: ["#6a5a9c", "#f29e75"], night: ["#0f1530", "#2b3a66"] };
 function backdrop(e: EnvironmentDrawing): string {
-  const back = col(e.back, "#8fa3c0"), ground = col(e.ground, "#6d5a4a"), indoor = e.template === "room" || e.template === "bakery inside";
+  const back = col(e.back, "#8fa3c0"), ground = col(e.ground, "#6d5a4a"), indoor = ["room", "bakery inside", "classroom"].includes(e.template);
   const [top, low] = e.rain && e.time !== "night" ? ["#56657c", "#9aa9bd"] : SKY[e.time] ?? SKY.day;
   if (indoor) return `<rect width="1600" height="900" fill="${back}"/><rect y="660" width="1600" height="240" fill="${ground}"/>` + line("M0 660 H1600", INK, 6)
     + [700, 752, 820].map(y => line(`M0 ${y} H1600`, shade(ground, .18), 3)).join("") + (e.template === "room" ? line("M120 90 l40 26 l-14 30 M1180 560 l30 -12 l24 22", shade(back, .2), 4) : line("M0 560 H1600", shade(back, .12), 8));
@@ -179,7 +182,7 @@ export interface Stage { environment?: EnvironmentDrawing; layers: Layer[]; acto
 /** The whole picture for one shot: the place, then the layers from back to front. */
 export function stage({ environment: e, layers, actors, view = [0, 0, 1600, 900], caption }: Stage): string {
   const v = view.map(n => num(n, 0));
-  const indoor = e?.template === "room" || e?.template === "bakery inside";
+  const indoor = ["room", "bakery inside", "classroom"].includes(e?.template ?? "");
   const scenery = e ? backdrop(e) + e.items.filter(i => !i.hidden && !i.front).map(i => placed(i, prop(i.prop, i.colour), `item-${i.id}`)).join("") : `<rect width="1600" height="900" fill="#3a4154"/><rect y="660" width="1600" height="240" fill="#2f3545"/>`;
   const front = e ? e.items.filter(i => i.front && !i.hidden).map(i => placed(i, prop(i.prop, i.colour), `item-${i.id}`)).join("") : "";
   const people = layers.filter(l => !l.hidden).map(l => {

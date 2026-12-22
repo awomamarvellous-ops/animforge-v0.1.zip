@@ -54,3 +54,14 @@ test("200 pictures draw quickly", () => {
   for (let i = 0; i < 200; i++) shotPicture(p, p.shots[i % p.shots.length]);
   assert.ok(performance.now() - t < 1500);
 });
+
+test("a different script gets its own places and characters", () => {
+  const other = `SCENE 1: ONE\n\nA busy market.\n\nGRANDFATHER:\n"Sit."\n\nSCENE 2: TWO\n\nAmara sits in her classroom. Mrs Bello writes.\n\nMRS BELLO:\n"Good."\n\nSCENE 3: THREE\n\nA dog runs beside the river.\n\nSCENE 4: FOUR\n\nAmara waits at the hospital.`;
+  const p = setupDrawings(sb.generateStoryboard(approve(reinterpret(saveVersion({ ...createProject("o"), draft: other }))), 150));
+  assert.deepEqual(p.breakdown!.scenes.map(s => p.environments.find(e => e.id === s.environmentId)?.drawing?.template), ["market", "classroom", "riverside", "empty"]);
+  const who = (n: string) => p.characters.find(c => nameKey(c.name) === n)!.drawing!;
+  assert.equal(who("GRANDFATHER").body, "elder");
+  assert.equal(who("MRS BELLO").hairStyle, "bun");
+  const last = p.shots.filter(s => s.sceneId === p.breakdown!.scenes[3].id);
+  assert.ok(last.every(s => shotPicture(p, s).missing.some(m => m.startsWith("a place"))));
+});

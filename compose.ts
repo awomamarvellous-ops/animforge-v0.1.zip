@@ -33,6 +33,7 @@ export function autoComposition(p: Project, shot: Shot): Composition {
   const hand = (dy: number) => (holder ? { x: holder.x + (holder.pose === "offering" ? 130 : 0), y: holder.y - dy } : { x: 800, y: 780 });
   if (/food package/i.test(text)) prop("food package", hand(230).x, hand(230).y);
   else if (/bread|loaf/i.test(text)) prop(/pieces?|smaller|breaks/i.test(text) ? "bread piece" : "bread", hand(230).x, hand(230).y, .9);
+  for (const thing of ["cup", "pot", "lamp"] as const) if (mentions(shot.actions, thing)) prop(thing, hand(200).x - 40, hand(200).y);
   if (/counter/i.test(text) && p.environments.find(e => e.id === shot.environmentId)?.drawing?.template !== "bakery inside") prop("counter", 800, 860);
   if (/money|coins/i.test(text)) prop("coins", hand(200).x + 50, hand(200).y);
   return { version: 1, layers };
@@ -72,12 +73,15 @@ export function shotPicture(p: Project, shot: Shot): { svg?: string; missing: st
   const onScreen = speechTextOnScreen(p, shot);
   const missing = layers.filter(l => l.type === "character" && !actors[l.ref]).map(l => p.characters.find(c => c.id === l.ref)?.name ?? "a removed character");
   if (!environment) missing.push("a place");
+  else if (environment.template === "empty" && !environment.items.length) missing.push("a place we can draw (build it in Places)");
   if (!environment && !layers.some(l => actors[l.ref]) && !onScreen) return { missing };
   return { svg: stage({ environment, layers, actors, view: view(shot, layers, actors), caption: onScreen }), missing };
 }
 const speechTextOnScreen = (p: Project, shot: Shot) => p.breakdown?.scenes.flatMap(s => s.lines).filter(l => shot.lineIds.includes(l.id) && (l.kind === "onscreen" || /^the end\b/i.test(l.text))).map(l => l.text).join(" ") || undefined;
 
-const PLACE_WORDS: [RegExp, EnvironmentDrawing["template"]][] = [[/bakery/i, "bakery inside"], [/\b(road|street|shelter|neighbou?rhood|yard|market)\b/i, "street"], [/\b(home|room|bedroom|kitchen|house)\b/i, "room"]];
+const PLACE_WORDS: [RegExp, EnvironmentDrawing["template"]][] = [[/bakery/i, "bakery inside"], [/\b(classroom|school)\b/i, "classroom"], [/\bmarket/i, "market"], [/\b(river|stream|lake)\b/i, "riverside"], [/\b(field|farm|forest|bush|garden|park)\b/i, "field"], [/\b(road|street|shelter|neighbou?rhood|yard)\b/i, "street"], [/\b(home|room|bedroom|kitchen|house)\b/i, "room"]];
+/** Places we know we cannot draw yet. Better a blank stage and a warning than the wrong place. */
+const UNDRAWN = /\b(hospital|clinic|office|church|mosque|palace|prison|shop|restaurant|hotel|library|airport|station|beach|mountain|cave|bridge|stadium|court|hall|car|bus|train|boat|plane|space)\b/i;
 
 /** One tap: a drawing for each described character, and a place for each scene that has none. Nothing you made is replaced. */
 export function setupDrawings(p: Project): Project {
@@ -90,7 +94,7 @@ export function setupDrawings(p: Project): Project {
   let previous: { template: EnvironmentDrawing["template"]; rain: boolean } | undefined;
   for (const scene of next.breakdown?.scenes ?? []) {
     const text = `${scene.heading} ${scene.lines.filter(l => l.kind === "action").map(l => l.text).join(" ")}`;
-    const template = PLACE_WORDS.find(([words]) => words.test(text))?.[1] ?? previous?.template ?? "empty";
+    const template = PLACE_WORDS.find(([words]) => words.test(text))?.[1] ?? (UNDRAWN.test(text) ? "empty" : previous?.template ?? "empty");
     const rain = /\brain/i.test(text) || (template === previous?.template && !/sunlight|sunny|morning/i.test(text) && previous.rain);
     previous = { template, rain };
     const time = /\bnight\b/i.test(text) ? "night" : /morning|rising sun|sunrise/i.test(text) ? "morning" : /evening|sunset/i.test(text) ? "evening" : "day";
