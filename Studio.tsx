@@ -44,7 +44,12 @@ export default function Studio() {
     {old ? <Upgrade projects={old.projects.length} onBackup={() => backup(old.projects, old.characters)} onUpgrade={() => guard(async () => { const n = old.projects.length; await reload(); setNotice(`Upgrade complete. Your saved data is ready (${n} ${n === 1 ? "project" : "projects"}).`); })} />
     : !ready ? <p>{error ? "Your data was not changed. Reload the page to try again." : "Loading…"}</p>
     : current ? <Workspace key={current.id} project={current} save={save} guard={guard} wpm={wpm}
-      addCharacter={(n, notes) => guard(async () => { setNotice(""); if (cast.some(c => nameKey(c.name) === nameKey(n))) { setNotice(`${n} is already in the library.`); return; } await db.saveEntry({ id: uid(), name: n, notes }); await reload(); setNotice(`${n} added to the library.`); })} /> : <>
+      library={cast} saveToLibrary={(n, details) => guard(async () => {
+      setNotice("");
+      const old = cast.find(c => nameKey(c.name) === nameKey(n));
+      if (old && !confirm(`Update ${old.name} in the library?`)) return;
+      await db.saveEntry({ ...details, id: old?.id ?? uid(), name: n }); await reload(); setNotice(`${n} saved to the library.`);
+    })} /> : <>
       <section><h2>Projects</h2>
         <div className="row"><input aria-label="Project name" placeholder="Project name" value={name} onChange={e => setName(e.target.value)} />
           <button className="main" onClick={() => guard(() => { const p = createProject(name); save(p); setName(""); setId(p.id); })}>Create project</button></div>
@@ -59,8 +64,9 @@ export default function Studio() {
         </div>)}
       </section>
       <section><h2>Character library</h2>
-        {!cast.length && <p>Add characters from a project’s breakdown.</p>}
-        {cast.map(c => <label key={c.id}>{c.name}<input defaultValue={c.notes} placeholder="Design notes" onBlur={e => guard(() => db.saveEntry({ ...c, notes: e.target.value }))} /></label>)}
+        {!cast.length && <p>Save characters here from a project’s Characters section.</p>}
+        {cast.map(c => <div className="sheet" key={c.id}><label>{c.name}<input defaultValue={c.notes} placeholder="Design notes" onBlur={e => guard(async () => { await db.saveEntry({ ...c, notes: e.target.value }); await reload(); })} /></label>
+          <button onClick={() => { if (confirm(`Delete ${c.name} from the library? Projects keep their own copy.`)) guard(async () => { await db.removeEntry(c.id); await reload(); }); }}>Delete</button></div>)}
       </section>
       <section><h2>Settings</h2><label>Speaking speed for time estimates (words per minute)
         <input type="number" min={60} max={300} value={wpm} onChange={e => { const v = Number(e.target.value); setWpm(v); if (v >= 60 && v <= 300) localStorage.setItem("wpm", String(v)); }} /></label></section>

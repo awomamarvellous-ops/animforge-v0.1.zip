@@ -1,7 +1,7 @@
 /** Schema upgrades, backups and imports. Pure functions: no storage, no screen. */
 import { emptyProduction, KINDS, uid, type Kind, type Project } from "./core.ts";
 
-export interface LibraryEntry { id: string; name: string; notes: string }
+export interface LibraryEntry { id: string; name: string; notes: string; clothing?: string; hair?: string; colours?: string; distinguishing?: string; performance?: string }
 export interface Imported { projects: Project[]; library: LibraryEntry[]; wpm?: number }
 
 interface OldLine { n: number; kind: Kind; text: string; speaker?: string }
@@ -85,7 +85,8 @@ export function parseImport(json: string): Imported {
   });
   const library = (backup ? data.library : []).map((c: any) => {
     if (!str(c?.name) || !str(c.notes)) throw new Error(BAD);
-    return { id: uid(), name: c.name, notes: c.notes };
+    const extra = Object.fromEntries(["clothing", "hair", "colours", "distinguishing", "performance"].filter(k => str(c[k])).map(k => [k, c[k]]));
+    return { ...extra, id: uid(), name: c.name, notes: c.notes };
   });
   return { projects, library, ...(backup && data.wpm >= 60 && data.wpm <= 300 ? { wpm: data.wpm } : {}) };
 }

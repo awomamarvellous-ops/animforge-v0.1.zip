@@ -6,9 +6,9 @@ export type TimingSource = "script" | "estimated" | "user";
 export type Status = "not-started" | "in-progress" | "needs-review" | "approved";
 
 /** n is the source line number in the script version named by versionId. */
-export interface Line { id: string; n: number; versionId: string; origin: Origin; kind: Kind; text: string; speaker?: string; correctedFrom?: { kind: Kind; speaker?: string }; flag?: string; confirmed?: boolean; conflict?: { kind: Kind; speaker?: string } }
-export interface Scene { id: string; heading: string; n: number; lines: Line[]; start?: number; end?: number; scriptSec?: number; userSec?: number }
-export interface Breakdown { versionId: string; scenes: Scene[]; approvedAt?: string; previousApprovalAt?: string; rules?: 2; lost?: { text: string; kind: Kind; speaker?: string }[] }
+export interface Line { id: string; n: number; versionId: string; origin: Origin; kind: Kind; text: string; speaker?: string; correctedFrom?: { kind: Kind; speaker?: string }; flag?: string; confirmed?: boolean; conflict?: { kind: Kind; speaker?: string }; scriptText?: string; textConflict?: boolean }
+export interface Scene { id: string; heading: string; n: number; lines: Line[]; start?: number; end?: number; scriptSec?: number; userSec?: number; origin?: Origin; scriptHeading?: string; environmentId?: string }
+export interface Breakdown { versionId: string; scenes: Scene[]; approvedAt?: string; previousApprovalAt?: string; rules?: 2; ordered?: boolean; removed?: { scenes: string[]; lines: string[]; characters: string[] }; lost?: { text: string; kind: Kind; speaker?: string }[] }
 export interface Version { id: string; createdAt: string; text: string }
 
 /* The types below are stored now and get screens in later stages. */

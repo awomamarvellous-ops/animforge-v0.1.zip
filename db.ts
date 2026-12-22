@@ -74,5 +74,6 @@ export const db = {
   save: (p: Project) => run("projects", "readwrite", s => s.put(p)),
   remove: (id: string) => run("projects", "readwrite", s => s.delete(id)),
   library: () => run<LibraryEntry[]>("library", "readonly", s => s.getAll()),
+  removeEntry: (id: string) => run("library", "readwrite", s => s.delete(id)),
   saveEntry: (c: LibraryEntry) => run("library", "readwrite", s => s.put(c)),
 };
