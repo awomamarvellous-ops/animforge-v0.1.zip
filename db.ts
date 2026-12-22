@@ -68,7 +68,24 @@ async function run<T>(store: Store, mode: IDBTransactionMode, op: (s: IDBObjectS
     tx.onabort = () => { db.close(); rej(friendly(tx.error)); };
   });
 }
+/** Every image id mentioned anywhere in these records. */
+export function usedImageIds(value: unknown, found = new Set<string>()): Set<string> {
+  if (value && typeof value === "object") for (const [k, v] of Object.entries(value)) {
+    if (k === "imageIds" && Array.isArray(v)) v.forEach(id => found.add(id));
+    else usedImageIds(v, found);
+  }
+  return found;
+}
+export interface StoredImage { id: string; blob: Blob }
+
 export const db = {
+  image: (id: string) => run<StoredImage | undefined>("images", "readonly", s => s.get(id)),
+  saveImage: (i: StoredImage) => run("images", "readwrite", s => s.put(i)),
+  /** Deletes pictures nothing points to any more. Run only when the app starts. */
+  async cleanImages() {
+    const used = usedImageIds([await db.projects(), await db.library()]);
+    for (const id of await run<string[]>("images", "readonly", s => s.getAllKeys())) if (!used.has(id)) await run("images", "readwrite", s => s.delete(id));
+  },
   /** All records, including any that could not be upgraded. */
   projects: () => run<Project[]>("projects", "readonly", s => s.getAll()),
   save: (p: Project) => run("projects", "readwrite", s => s.put(p)),

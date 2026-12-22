@@ -3,6 +3,7 @@ import { nameKey, type Profile, type Project } from "./core.ts";
 import * as edit from "./breakdown.ts";
 import type { LibraryEntry } from "./migrate.ts";
 import { Field } from "./fields.tsx";
+import { Pictures } from "./Pictures.tsx";
 
 const FIELDS = [["physical", "Physical description"], ["clothing", "Clothing"], ["hair", "Hair and appearance"], ["colours", "Main colours"], ["distinguishing", "Distinguishing features"], ["performance", "Performance notes"]] as const;
 interface Props { project: Project; save: (p: Project) => void; guard: (f: () => unknown) => void; library: LibraryEntry[]; saveToLibrary: (name: string, details: Omit<LibraryEntry, "id" | "name">) => void }
@@ -18,9 +19,10 @@ export default function Characters({ project: p, save, guard, library, saveToLib
       const scenes = p.breakdown?.scenes.flatMap((s, i) => (edit.sceneCharacters(p, s).includes(key) || s.lines.some(l => l.speaker === key) ? [i + 1] : [])) ?? [];
       return <details className="sheet" key={key}><summary>{name}<small>{speeches} {speeches === 1 ? "speech" : "speeches"}{scenes.length ? ` · scenes ${scenes.join(", ")}` : ""}</small></summary>
         {FIELDS.map(([field, label]) => <Field key={field} long label={label} value={c[field] ?? ""} onSave={v => apply(() => edit.updateProfile(p, key, { [field]: v }))} />)}
+        <Pictures ids={c.imageIds ?? []} label="reference picture" guard={guard} onChange={imageIds => apply(() => edit.updateProfile(p, key, { imageIds }))} />
         <div className="row">
           <button onClick={() => { const n = prompt("Rename, or type another character’s name to merge", name); if (n) apply(() => edit.renameCharacter(p, key, n)); }}>Rename or merge</button>
-          <button onClick={() => saveToLibrary(name, { notes: c.physical ?? "", clothing: c.clothing, hair: c.hair, colours: c.colours, distinguishing: c.distinguishing, performance: c.performance })}>Save to library</button>
+          <button onClick={() => saveToLibrary(name, { notes: c.physical ?? "", clothing: c.clothing, hair: c.hair, colours: c.colours, distinguishing: c.distinguishing, performance: c.performance, imageIds: c.imageIds })}>Save to library</button>
           <button onClick={() => { if (confirm(`Remove ${name} from this project?`)) apply(() => edit.removeCharacter(p, key)); }}>Remove</button>
         </div></details>;
     })}

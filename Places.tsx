@@ -2,6 +2,7 @@
 import type { Environment, Project } from "./core.ts";
 import * as edit from "./breakdown.ts";
 import { Field } from "./fields.tsx";
+import { Pictures } from "./Pictures.tsx";
 
 const FIELDS = [["description", "Description"], ["timeOfDay", "Time of day"], ["weather", "Weather"], ["lighting", "Lighting"], ["elements", "Main things you see"]] as const;
 
@@ -16,6 +17,7 @@ export default function Places({ project: p, save, guard }: { project: Project; 
         <label>Inside or outside<select value={e.setting ?? ""} onChange={x => update({ setting: (x.target.value || undefined) as Environment["setting"] })}>
           <option value="">Not set</option><option value="interior">Inside</option><option value="exterior">Outside</option></select></label>
         {FIELDS.map(([field, label]) => <Field key={field} long={field === "description" || field === "elements"} label={label} value={e[field]} onSave={v => update({ [field]: v })} />)}
+        <Pictures ids={e.imageIds} label="reference picture" guard={guard} onChange={imageIds => update({ imageIds })} />
         <button onClick={() => { if (confirm(`Delete ${e.name}?`)) guard(() => save(edit.deleteEnvironment(p, e.id))); }}>Delete place</button>
       </details>;
     })}

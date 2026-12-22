@@ -18,20 +18,23 @@ export interface Shot {
   id: string; sceneId: string; origin: "rules" | "user"; status: Status; title: string; description: string;
   characterIds: string[]; environmentId?: string; actions: string; expressions: string; gestures: string;
   framing: string; angle: string; movement: string; durationSec: number; timing: TimingSource;
-  lineIds: string[]; sound: string; continuity: string; imageIds: string[];
+  lineIds: string[]; sound: string; continuity: string; imageIds: string[]; edited?: string[];
 }
 export interface Note { id: string; text: string; origin: Origin; n?: number; versionId?: string }
 
 export interface Project {
   schema: 2; id: string; name: string; updatedAt: string; draft: string; versions: Version[]; breakdown?: Breakdown;
   metadata: Record<string, string>; characters: Profile[]; environments: Environment[]; shots: Shot[];
-  notes: Note[]; storyboardApprovedAt?: string;
+  notes: Note[]; storyboardApprovedAt?: string; previousStoryboardApprovalAt?: string;
 }
 
 const now = () => new Date().toISOString();
 export const uid = () => crypto.randomUUID();
 /** One identity per character, whatever the capitals or punctuation. */
 export const nameKey = (s: string) => s.normalize("NFKC").replace(/\([^)]*\)/g, "").replace(/[.:,;!?^@"“”]+/g, "").replace(/\s+/g, " ").trim().toUpperCase();
+/** A change to anything the storyboard shows cancels its approval. */
+export const unapproveStoryboard = (p: Project): Project => (p.storyboardApprovedAt
+  ? { ...p, storyboardApprovedAt: undefined, previousStoryboardApprovalAt: p.storyboardApprovedAt } : p);
 export const emptyProduction = () => ({ metadata: {}, characters: [], environments: [], shots: [], notes: [] });
 export const createProject = (name: string): Project => {
   if (!name.trim()) throw new Error("Enter a project name.");

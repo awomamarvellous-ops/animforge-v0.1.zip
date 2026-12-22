@@ -1,8 +1,9 @@
 /** Schema upgrades, backups and imports. Pure functions: no storage, no screen. */
 import { emptyProduction, KINDS, uid, type Kind, type Project } from "./core.ts";
 
-export interface LibraryEntry { id: string; name: string; notes: string; clothing?: string; hair?: string; colours?: string; distinguishing?: string; performance?: string }
-export interface Imported { projects: Project[]; library: LibraryEntry[]; wpm?: number }
+export interface LibraryEntry { id: string; name: string; notes: string; clothing?: string; hair?: string; colours?: string; distinguishing?: string; performance?: string; imageIds?: string[] }
+export interface BackupImage { id: string; data: string }
+export interface Imported { projects: Project[]; library: LibraryEntry[]; images: BackupImage[]; wpm?: number }
 
 interface OldLine { n: number; kind: Kind; text: string; speaker?: string }
 
@@ -68,8 +69,8 @@ export function migrateProject(input: unknown): Project {
 }
 
 /** Takes raw stored records, so it also works before the database upgrade. */
-export const makeBackup = (projects: unknown[], library: { name: string; notes: string }[], wpm: number) =>
-  ({ app: "animforge", kind: "backup", createdAt: new Date().toISOString(), projects, library, wpm });
+export const makeBackup = (projects: unknown[], library: { name: string; notes: string }[], wpm: number, images: BackupImage[] = []) =>
+  ({ app: "animforge", kind: "backup", createdAt: new Date().toISOString(), projects, library, wpm, images });
 
 /** Reads a single project (v0.1 or v0.2) or a full backup. New ids, so nothing is overwritten. */
 export function parseImport(json: string): Imported {
@@ -86,7 +87,10 @@ export function parseImport(json: string): Imported {
   const library = (backup ? data.library : []).map((c: any) => {
     if (!str(c?.name) || !str(c.notes)) throw new Error(BAD);
     const extra = Object.fromEntries(["clothing", "hair", "colours", "distinguishing", "performance"].filter(k => str(c[k])).map(k => [k, c[k]]));
-    return { ...extra, id: uid(), name: c.name, notes: c.notes };
+    const imageIds = Array.isArray(c.imageIds) && c.imageIds.every(str) ? { imageIds: c.imageIds as string[] } : {};
+    return { ...extra, ...imageIds, id: uid(), name: c.name, notes: c.notes };
   });
-  return { projects, library, ...(backup && data.wpm >= 60 && data.wpm <= 300 ? { wpm: data.wpm } : {}) };
+  const images: BackupImage[] = (backup && data.images) || [];
+  if (!Array.isArray(images) || !images.every(i => str(i?.id) && str(i.data) && /^data:image\/(png|jpeg|webp|gif);base64,/.test(i.data))) throw new Error(BAD);
+  return { projects, library, images, ...(backup && data.wpm >= 60 && data.wpm <= 300 ? { wpm: data.wpm } : {}) };
 }

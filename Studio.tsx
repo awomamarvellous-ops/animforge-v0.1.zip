@@ -5,6 +5,8 @@ import { db, inspect } from "./db.ts";
 import { makeBackup, parseImport, type LibraryEntry } from "./migrate.ts";
 import { downloadJson } from "./export.ts";
 import Upgrade from "./Upgrade.tsx";
+import { imagesFor, restoreImages } from "./images.ts";
+import { Picture } from "./Pictures.tsx";
 import { roles } from "./contracts.ts";
 import Workspace from "./Workspace.tsx";
 
@@ -23,11 +25,12 @@ export default function Studio() {
     setCast(await db.library());
     setOld(undefined); setReady(true);
   };
-  useEffect(() => { guard(async () => { setWpm(Number(localStorage.getItem("wpm")) || 150); const found = await inspect(); if (found.needsUpgrade) setOld(found); else await reload(); }); }, []);
+  useEffect(() => { guard(async () => { setWpm(Number(localStorage.getItem("wpm")) || 150); const found = await inspect(); if (found.needsUpgrade) setOld(found); else { await db.cleanImages(); await reload(); } }); }, []);
   const stamp = () => new Date().toLocaleDateString("en-CA");
-  const backup = (projects: unknown[], library: { name: string; notes: string }[]) => downloadJson(`animforge-backup-${stamp()}`, makeBackup(projects, library, wpm));
+  const backup = (projects: unknown[], library: { name: string; notes: string }[]) => guard(async () => downloadJson(`animforge-backup-${stamp()}`, makeBackup(projects, library, wpm, await imagesFor([projects, library]))));
   const restore = async (file: File) => {
     const data = parseImport(await file.text());
+    await restoreImages(data.images);
     for (const p of data.projects) await db.save(p);
     const have = new Set((await db.library()).map(c => c.name));
     for (const c of data.library) if (!have.has(c.name)) await db.saveEntry(c);
@@ -38,7 +41,7 @@ export default function Studio() {
   const save = (p: Project) => { const next = { ...p, updatedAt: new Date().toISOString() }; setList(l => [next, ...l.filter(x => x.id !== p.id)]); guard(() => db.save(next)); };
   const current = list.find(p => p.id === id);
   return <main>
-    <header><h1>AnimForge 2D Studio</h1>{current && <button onClick={() => setId("")}>All projects</button>}</header>
+    <header><span className="logo" aria-hidden="true" /><h1>AnimForge 2D Studio</h1>{current && <button onClick={() => setId("")}>All projects</button>}</header>
     {error && <p role="alert">{error}</p>}
     {notice && <p role="status">{notice}</p>}
     {old ? <Upgrade projects={old.projects.length} onBackup={() => backup(old.projects, old.characters)} onUpgrade={() => guard(async () => { const n = old.projects.length; await reload(); setNotice(`Upgrade complete. Your saved data is ready (${n} ${n === 1 ? "project" : "projects"}).`); })} />
@@ -57,7 +60,7 @@ export default function Studio() {
         <button onClick={() => backup([...list, ...unread], cast)}>Download full backup</button>
         {!!unread.length && <p role="alert">{unread.length} saved {unread.length === 1 ? "project" : "projects"} could not be read. The data is still stored and is included in the full backup.</p>}
         {!list.length && <p>No projects yet. Name one above to start.</p>}
-        {list.map(p => <div className="row sheet" key={p.id}>
+        {list.map(p => <div className="row card" key={p.id}>
           <button className="grow" onClick={() => setId(p.id)}>{p.name}<small>{STATUS[breakdownStatus(p)]}</small></button>
           <button onClick={() => { const n = prompt("New name", p.name)?.trim(); if (n) save({ ...p, name: n }); }}>Rename</button>
           <button onClick={() => { if (confirm(`Delete ${p.name}? This cannot be undone.`)) guard(async () => { await db.remove(p.id); await reload(); }); }}>Delete</button>
@@ -65,7 +68,7 @@ export default function Studio() {
       </section>
       <section><h2>Character library</h2>
         {!cast.length && <p>Save characters here from a project’s Characters section.</p>}
-        {cast.map(c => <div className="sheet" key={c.id}><label>{c.name}<input defaultValue={c.notes} placeholder="Design notes" onBlur={e => guard(async () => { await db.saveEntry({ ...c, notes: e.target.value }); await reload(); })} /></label>
+        {cast.map(c => <div className="sheet" key={c.id}>{c.imageIds?.[0] && <div className="thumb"><Picture id={c.imageIds[0]} alt={c.name} /></div>}<label>{c.name}<input defaultValue={c.notes} placeholder="Design notes" onBlur={e => guard(async () => { await db.saveEntry({ ...c, notes: e.target.value }); await reload(); })} /></label>
           <button onClick={() => { if (confirm(`Delete ${c.name} from the library? Projects keep their own copy.`)) guard(async () => { await db.removeEntry(c.id); await reload(); }); }}>Delete</button></div>)}
       </section>
       <section><h2>Settings</h2><label>Speaking speed for time estimates (words per minute)

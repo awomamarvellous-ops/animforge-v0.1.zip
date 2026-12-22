@@ -1,5 +1,5 @@
 /** Reads the script for a project while keeping your work, and applies your edits. */
-import { correct, nameKey, uid, type Environment, type Kind, type Line, type Profile, type Project, type Scene, type Breakdown } from "./core.ts";
+import { correct, nameKey, uid, unapproveStoryboard, type Environment, type Kind, type Line, type Profile, type Project, type Scene, type Breakdown } from "./core.ts";
 import { interpret } from "./interpret.ts";
 
 /** Every character: those in profiles and anyone who speaks. */
@@ -115,7 +115,7 @@ export function reinterpret(p: Project): Project {
   const added = next.profiles.filter(c => !kept.some(k => matches(k, nameKey(c.name))) && !removed.characters.includes(nameKey(c.name)));
 
   return {
-    ...p,
+    ...unapproveStoryboard(p),
     metadata: next.metadata,
     characters: [...kept, ...added],
     notes: [...next.notes, ...p.notes.filter(n => n.origin === "user")],
@@ -133,7 +133,7 @@ export function reinterpret(p: Project): Project {
 function change(p: Project, f: (b: Breakdown) => Partial<Breakdown>): Project {
   const b = p.breakdown;
   if (!b) throw new Error("Interpret the script first.");
-  return { ...p, breakdown: { ...b, ...f(b), approvedAt: undefined, previousApprovalAt: b.approvedAt ?? b.previousApprovalAt } };
+  return { ...unapproveStoryboard(p), breakdown: { ...b, ...f(b), approvedAt: undefined, previousApprovalAt: b.approvedAt ?? b.previousApprovalAt } };
 }
 const editLines = (p: Project, f: (l: Line) => Line) => change(p, b => ({ scenes: b.scenes.map(s => ({ ...s, lines: s.lines.map(f) })) }));
 const editScene = (p: Project, id: string, f: (s: Scene) => Scene) => change(p, b => ({ scenes: b.scenes.map(s => (s.id === id ? f(s) : s)) }));
@@ -230,7 +230,7 @@ export function restoreRemoved(p: Project): Project {
 }
 
 /* Characters */
-const blank = (name: string): Profile => ({ id: uid(), name, aliases: [], physical: "", clothing: "", hair: "", colours: "", distinguishing: "", performance: "", imageIds: [] });
+export const blankProfile = (name: string): Profile => ({ id: uid(), name, aliases: [], physical: "", clothing: "", hair: "", colours: "", distinguishing: "", performance: "", imageIds: [] });
 const find = (p: Project, key: string) => p.characters.find(c => nameKey(c.name) === key);
 const withProfile = (p: Project, profile: Profile, old?: Profile): Project =>
   ({ ...p, characters: old ? p.characters.map(c => (c === old ? profile : c)) : [...p.characters, profile] });
@@ -238,7 +238,7 @@ const withProfile = (p: Project, profile: Profile, old?: Profile): Project =>
 export function addCharacter(p: Project, name: string, details: Partial<Profile> = {}): Project {
   const value = required(name, "Enter a character name."), key = nameKey(value);
   if (cast(p).includes(key)) throw new Error(`${value} is already in this project.`);
-  const next = withProfile(p, { ...blank(value), ...details });
+  const next = withProfile(p, { ...blankProfile(value), ...details });
   const b = next.breakdown;
   if (!b) return next;
   const removed = b.removed && { ...b.removed, characters: b.removed.characters.filter(k => k !== key) };
@@ -247,7 +247,7 @@ export function addCharacter(p: Project, name: string, details: Partial<Profile>
 /** Describing a character does not cancel approval: it changes nothing in the breakdown. */
 export function updateProfile(p: Project, key: string, patch: Partial<Profile>): Project {
   const old = find(p, key);
-  return withProfile(p, { ...(old ?? blank(key)), ...patch, fromScript: false }, old);
+  return unapproveStoryboard(withProfile(p, { ...(old ?? blankProfile(key)), ...patch, fromScript: false }, old));
 }
 export function removeCharacter(p: Project, key: string): Project {
   if (p.breakdown?.scenes.some(s => s.lines.some(l => l.speaker === key)))
@@ -263,11 +263,13 @@ export function renameCharacter(p: Project, from: string, to: string): Project {
   if (!b) throw new Error("Enter a character name.");
   if (a === b) return p;
   const source = find(p, a), target = find(p, b);
-  const merged: Profile = { ...(target ?? source ?? blank(to.trim())), name: target?.name ?? to.trim(), fromScript: false };
+  const merged: Profile = { ...(target ?? source ?? blankProfile(to.trim())), name: target?.name ?? to.trim(), fromScript: false };
   merged.aliases = [...new Set([...(target?.aliases ?? []), ...(source?.aliases ?? []), a])].filter(x => x !== b);
   merged.physical ||= source?.physical ?? "";
   const edited = editLines(p, l => (l.speaker === a ? correct(l, l.kind, b) : l));
-  return { ...edited, characters: [...p.characters.filter(c => c !== source && c !== target), merged] };
+  const shots = source && source.id !== merged.id
+    ? edited.shots.map(x => ({ ...x, characterIds: [...new Set(x.characterIds.map(id => (id === source.id ? merged.id : id)))] })) : edited.shots;
+  return { ...edited, shots, characters: [...p.characters.filter(c => c !== source && c !== target), merged] };
 }
 
 /* Places */
@@ -282,7 +284,7 @@ export function addEnvironment(p: Project, name: string, sceneId?: string): Proj
   return sceneId ? editScene(next, sceneId, s => ({ ...s, environmentId: env.id })) : next;
 }
 export const updateEnvironment = (p: Project, id: string, patch: Partial<Environment>): Project =>
-  ({ ...p, environments: p.environments.map(e => (e.id === id ? { ...e, ...patch } : e)) });
+  unapproveStoryboard({ ...p, environments: p.environments.map(e => (e.id === id ? { ...e, ...patch } : e)) });
 export const setSceneEnvironment = (p: Project, sceneId: string, environmentId?: string) => editScene(p, sceneId, s => ({ ...s, environmentId }));
 export function deleteEnvironment(p: Project, id: string): Project {
   const next = { ...p, environments: p.environments.filter(e => e.id !== id) };
