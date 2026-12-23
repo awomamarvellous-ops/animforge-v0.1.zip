@@ -41,7 +41,7 @@ export default function Studio() {
   const save = (p: Project) => { const next = { ...p, updatedAt: new Date().toISOString() }; setList(l => [next, ...l.filter(x => x.id !== p.id)]); setSaving("Saving…"); guard(async () => { try { await db.save(next); setSaving("Saved on this device"); } catch (e) { setSaving("NOT saved"); throw e; } }); };
   const current = list.find(p => p.id === id);
   return <main>
-    <header><span className="logo" aria-hidden="true" /><h1>AnimForge 2D Studio</h1>{current && saving && <small className="savestate" role="status">{saving}</small>}{current && <button onClick={() => setId("")}>All projects</button>}</header>
+    <header><span className="logo" aria-hidden="true" /><h1>AnimForge 2D Studio</h1><a href="/animate">Animate (v0.3)</a>{current && saving && <small className="savestate" role="status">{saving}</small>}{current && <button onClick={() => setId("")}>All projects</button>}</header>
     {error && <p role="alert">{error}</p>}
     {notice && <p role="status">{notice}</p>}
     {old ? <Upgrade projects={old.projects.length} onBackup={() => backup(old.projects, old.characters)} onUpgrade={() => guard(async () => { const n = old.projects.length; await reload(); setNotice(`Upgrade complete. Your saved data is ready (${n} ${n === 1 ? "project" : "projects"}).`); })} />

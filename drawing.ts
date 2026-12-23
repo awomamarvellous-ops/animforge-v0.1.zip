@@ -69,7 +69,8 @@ function mix(a: string, b: string, t: number): string {
   return "#" + [1, 3, 5].map(i => Math.round(c(a, i) * (1 - t) + c(b, i) * t).toString(16).padStart(2, "0")).join("");
 }
 
-export function characterFrom(description: string): CharacterDrawing {
+export function characterFrom(description: string, seed = ""): CharacterDrawing {
+  const h = [...seed].reduce((n, c) => n * 31 + c.charCodeAt(0) >>> 0, 0), pick = (a: string[]) => a[h % a.length];
   const t = description.toLowerCase(), assumed: string[] = [];
   const or = (value: string | undefined, fallback: string, what: string) => value ?? (assumed.push(what), fallback);
   const age = Number(t.match(/(\d{1,3})[- ]year/)?.[1] ?? NaN);
@@ -91,9 +92,9 @@ export function characterFrom(description: string): CharacterDrawing {
     top, bottom, footwear,
     accessory: baker ? "apron and baker’s hat" : /apron/.test(t) ? "apron" : /glasses/.test(t) ? "glasses" : /\bcap\b/.test(t) ? "cap" : "none",
     colours: {
-      skin: or(skinColour, "#9a5f3c", "skin colour"),
+      skin: or(skinColour, seed ? pick(["#9a5f3c", "#c98d65", "#6b3f28", "#e8b894"]) : "#9a5f3c", "skin colour"),
       hair: or(hairColour, "#1d1718", "hair colour"),
-      top: or(colourBefore(t, "shirt|dress|uniform|jacket|coat|top"), baker ? "#eeeae2" : "#5f8f8a", "top colour"),
+      top: or(colourBefore(t, "shirt|dress|uniform|jacket|coat|top"), baker ? "#eeeae2" : seed ? pick(["#5f8f8a", "#8a4f7d", "#b5653b", "#4a5d8f", "#6f8a3c"]) : "#5f8f8a", "top colour"),
       bottom: or(colourBefore(t, "shorts|trousers|pants|skirt") ?? (/dark trousers/.test(t) ? "#3a3438" : undefined), "#4a4f66", "bottom colour"),
       feet: or(colourBefore(t, "sandals|shoes|boots"), "#3b2c25", "footwear colour"),
       eyes: "#2b1a12", accessory: "#f4f1ea",
